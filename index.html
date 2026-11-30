@@ -192,9 +192,15 @@ async function rpc(nombre, datos) {
   const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
   if (SUPABASE_KEY.startsWith('eyJ')) cab.Authorization = 'Bearer ' + SUPABASE_KEY;
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cab, body: JSON.stringify(datos) });
-  if (!r.ok) throw new Error('Sin conexión');
+  if (!r.ok) { const e = new Error('Sin conexión'); e.status = r.status; throw e; }
   return r.json();
 }
+// Lo último que se vio en este móvil (solo con la misma sesión), para enseñarlo al instante al abrir
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} },
+  borrarTodo() { try { Object.keys(localStorage).filter((k) => k.startsWith('cache_') || k === 'mizona_resumen').forEach((k) => localStorage.removeItem(k)); } catch (e) {} }
+};
 
 // ---------- Activar este móvil ----------
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -211,7 +217,7 @@ function nombreDispositivo() {
 }
 function avisoAlta(t, error) { $('altaAviso').textContent = t || ''; $('altaAviso').className = 'aviso' + (error ? ' error' : t ? ' ok' : ''); }
 function pedirAlta(motivo) {
-  SESION = null; guardado.poner('mizona_sesion', null);
+  SESION = null; guardado.poner('mizona_sesion', null); recuerdo.borrarTodo();
   $('inicio').classList.add('oculto'); $('alta').classList.remove('oculto');
   $('saludo').textContent = 'Bienvenido a CEPA'; $('subtitulo').textContent = 'Club Escuela de Piragüismo Aranjuez';
   if (!TOKEN) {
@@ -283,8 +289,19 @@ async function cargarFichaje() {
   } catch (e) { $('estadoFichaje').textContent = 'Toca para fichar.'; }
 }
 
+// Directo a Supabase (SQL 43); si esa función aún no está instalada, se pide a Apps Script como antes
 async function cargar() {
-  const d = await api('inicio');
+  let d;
+  try { d = await rpc('app_inicio', { p_sesion: SESION }); }
+  catch (e) { if (e.status !== 404) throw e; d = await api('inicio'); }
+  if (!d.ok) {
+    if (d.error === 'SESION') { pedirAlta('Tienes que volver a activar este móvil.'); throw new Error(''); }
+    throw new Error(d.error);
+  }
+  recuerdo.poner('inicio', d);
+  pintarInicio(d);
+}
+function pintarInicio(d) {
   $('inicio').classList.remove('oculto');
   $('saludo').textContent = 'Hola, ' + d.nombre.split(' ')[0];
   $('subtitulo').textContent = d.puesto || '';
@@ -346,11 +363,14 @@ $('masAnuncios').addEventListener('click', async (ev) => {
 
 async function arrancar() {
   $('fatal').textContent = '';
+  const antes = recuerdo.leer('inicio');
+  if (antes) { try { pintarInicio(antes); } catch (e) {} }
   cargarFichaje();
   try { await cargar(); } catch (e) { if (e.message) $('fatal').textContent = e.message; }
 }
 if (SESION) arrancar(); else pedirAlta();
 window.addEventListener('pageshow', (e) => { if (e.persisted && SESION) { cargar().catch(() => {}); cargarFichaje(); } });
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

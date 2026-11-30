@@ -116,6 +116,8 @@
 
 <script>
 // ====== CONFIGURACIÓN (la misma que index.html) ======
+const SUPABASE_URL = "https://jwxcwypuvqzzjtljhlhz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_oroyxAbhQmwyRjRmUZ92Jg_7nmSYGd8";
 const API_URL = "https://script.google.com/macros/s/AKfycbynhxyMOkP629Ko55Y-681TfYM0XL3FBwuvoEyl7ewNvxhtzpwJAjYjCUg8nASPufun/exec";
 // =====================================================
 
@@ -145,7 +147,28 @@ async function api(accion, datos) {
   }
   return j;
 }
-const fisio = (op, datos) => api('fisio', Object.assign({ op, desde: DESDE }, datos || {}));
+// Fisioterapia va directa a Supabase (SQL 43): mucho más rápido que Apps Script.
+// Si esa función aún no está instalada, se usa Apps Script como antes.
+let FISIO_SUPABASE = true;
+async function fisio(op, datos) {
+  const d = Object.assign({ desde: DESDE }, datos || {});
+  if (!FISIO_SUPABASE) return api('fisio', Object.assign({ op }, d));
+  const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (SUPABASE_KEY.startsWith('eyJ')) cab.Authorization = 'Bearer ' + SUPABASE_KEY;
+  let r;
+  try { r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/fisio_app`, { method: 'POST', headers: cab, body: JSON.stringify({ p_sesion: SESION, p_op: op, p_datos: d }) }); }
+  catch (e) { throw new Error(op !== 'semana' ? 'No se ha podido confirmar si el cambio se ha guardado. Recarga y compruébalo antes de repetirlo.' : 'No se ha podido conectar con el club.'); }
+  if (r.status === 404) { FISIO_SUPABASE = false; return fisio(op, datos); }
+  if (!r.ok) throw new Error(op !== 'semana' ? 'No se ha podido confirmar si el cambio se ha guardado. Recarga y compruébalo antes de repetirlo.' : 'No se ha podido conectar con el club.');
+  const j = await r.json();
+  if (!j.ok) { if (j.error === 'SESION') return entrarConEnlace(); throw new Error(j.error); }
+  return j;
+}
+// La última semana vista, para enseñarla al instante al abrir (solo con la misma sesión)
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
 const ESTADOS = { pendiente: ['alta', 'Por confirmar'], confirmada: ['azul', 'Confirmada'], atendida: ['verde', 'Atendida'], no_vino: ['rojo', 'No vino'], anulada: ['gris', 'Anulada'] };
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const hoyYmd = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
@@ -197,9 +220,15 @@ function pintar() {
       }).join('') + '</div>';
   }
   $('agenda').innerHTML = html || '<p class="vacio">Esta semana no hay huecos ni citas. Pulsa «Abrir huecos» para empezar.</p>';
+  if (D && D.desde === lunesDe(hoyYmd())) recuerdo.poner('fisio', D);
 }
 
-async function cargar() { msg('Cargando…'); try { D = await fisio('semana'); pintar(); msg(''); } catch (e) { msg(e.message, 'error'); } }
+async function cargar() {
+  const antes = recuerdo.leer('fisio');
+  if (antes && antes.desde === DESDE && !D) { D = antes; pintar(); }   // al instante; enseguida llega lo nuevo
+  else msg('Cargando…');
+  try { D = await fisio('semana'); pintar(); msg(''); } catch (e) { msg(e.message, 'error'); }
+}
 const mover = (n) => { DESDE = sumar(DESDE, 7 * n); cargar(); };
 $('ant').onclick = () => mover(-1); $('sig').onclick = () => mover(1);
 $('hoy').onclick = () => { DESDE = lunesDe(hoyYmd()); cargar(); };
@@ -265,5 +294,6 @@ $('dlgForm').addEventListener('submit', async (ev) => {
   catch (e) { msg(e.message, 'error'); }
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

@@ -365,5 +365,6 @@ function hojaLiberar(idAsig, texto, nombre){
 S.token = cargar('mizona_sesion');
 if (S.token) arrancar(); else irInicio();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

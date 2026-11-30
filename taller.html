@@ -115,6 +115,11 @@ const guardado = {
   poner(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 };
 let SESION = guardado.leer('mizona_sesion');
+// Lo último que se vio en este móvil (solo con la misma sesión), para enseñarlo al instante al abrir
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
 // Sin sesión válida: se vuelve al inicio de CEPA, que activa el móvil con el código por correo
 function entrarConEnlace() {
   guardado.poner('mizona_sesion', null);
@@ -189,8 +194,9 @@ function pintarLista() {
     : '<p class="vacio">No hay reparaciones abiertas. 👌</p>';
 }
 
-async function cargar() {
-  const [a, r] = await Promise.all([rep('abiertas'), rep('resumen')]);
+async function cargar(guardadoAntes) {
+  const [a, r] = guardadoAntes || await Promise.all([rep('abiertas'), rep('resumen')]);
+  if (!guardadoAntes) recuerdo.poner('taller', [a, r]);
   PUEDE = a.permiso === 'cambiar';
   DATOS = a.datos || []; pintarLista(); pintarCifras(r);
   $('btnNueva').classList.toggle('oculto', !PUEDE); $('soloVer').classList.toggle('oculto', PUEDE);
@@ -294,6 +300,8 @@ document.querySelector('.seg').addEventListener('click', (ev) => {
 (async function () {
   try {
     if (!SESION) await entrarConEnlace();
+    const antes = recuerdo.leer('taller');   // lo último que se vio, al instante; enseguida llega lo nuevo
+    if (antes) { try { await cargar(antes); } catch (e) {} }
     await cargar(); msg('');
     rep('info').then((i) => {
       INFO = i;
@@ -303,5 +311,6 @@ document.querySelector('.seg').addEventListener('click', (ev) => {
   } catch (e) { msg(e.message, 'error'); }
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

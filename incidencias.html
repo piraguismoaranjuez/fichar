@@ -106,6 +106,11 @@ const guardado = {
   poner(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 };
 let SESION = guardado.leer('mizona_sesion');
+// Lo último que se vio en este móvil (solo con la misma sesión), para enseñarlo al instante al abrir
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
 // Sin sesión válida: se vuelve al inicio de CEPA, que activa el móvil con el código por correo
 function entrarConEnlace() {
   guardado.poner('mizona_sesion', null);
@@ -189,13 +194,22 @@ document.querySelector('.seg').addEventListener('click', (ev) => {
 (async function () {
   try {
     if (!SESION) await entrarConEnlace();
-    const d = await api('datosIncidencias');
-    d.tipos.forEach((t) => (TIPOS[t.clave] = t));
-    $('tipo').innerHTML = '<option value="">Elige…</option>' + d.tipos.map((t) => `<option value="${esc(t.clave)}">${esc(t.nombre)}</option>`).join('');
-    $('btnEnviar').disabled = false; pintar(d.incidencias);
+    const pintarDatos = (d) => {
+      d.tipos.forEach((t) => (TIPOS[t.clave] = t));
+      const elegido = $('tipo').value;   // si ya había elegido un tipo, se respeta
+      $('tipo').innerHTML = '<option value="">Elige…</option>' + d.tipos.map((t) => `<option value="${esc(t.clave)}">${esc(t.nombre)}</option>`).join('');
+      if (elegido) $('tipo').value = elegido;
+      pintar(d.incidencias);
+    };
+    const antes = recuerdo.leer('incidencias');
+    if (antes) { try { pintarDatos(antes); } catch (e) {} }
     if (location.hash === '#mios') document.querySelector('.seg button[data-v="mios"]').click();
+    const d = await api('datosIncidencias');
+    recuerdo.poner('incidencias', { tipos: d.tipos, incidencias: d.incidencias });
+    pintarDatos(d); $('btnEnviar').disabled = false;
   } catch (e) { $('msg').textContent = e.message; $('msg').className = 'msg error'; }
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

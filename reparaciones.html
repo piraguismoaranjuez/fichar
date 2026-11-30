@@ -209,5 +209,6 @@ document.querySelector('.seg').addEventListener('click', (ev) => {
   } catch (e) { $('preguntas').innerHTML = `<p class="msg error">${esc(e.message)}</p>`; }
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>

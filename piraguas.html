@@ -160,6 +160,11 @@ const guardado = {
   poner(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 };
 let SESION = guardado.leer('mizona_sesion');
+// Lo último que se vio en este móvil (solo con la misma sesión), para enseñarlo al instante al abrir
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
 // Sin sesión válida: se vuelve al inicio de CEPA, que activa el móvil con el código por correo
 function entrarConEnlace() {
   guardado.poner('mizona_sesion', null);
@@ -224,7 +229,11 @@ function pintar() {
       <div class="acciones"><button data-p="${p.id}" data-a="reservar">+ Reservar</button></div></div>`;
   }).join('') : '<p class="vacio">No hay piraguas en la flota. Añádelas en la pestaña «Flota».</p>';
 }
-async function cargar() { msg('Cargando…'); try { D = await pir('dia'); pintar(); pintarFlota(); msg(''); } catch (e) { msg(e.message, 'error'); } }
+async function cargar() {
+  const antes = !D && FECHA === hoyYmd() ? recuerdo.leer('piraguas') : null;
+  if (antes) { D = antes; try { pintar(); pintarFlota(); } catch (e) {} } else msg('Cargando…');   // al instante; enseguida llega lo nuevo
+  try { D = await pir('dia'); pintar(); pintarFlota(); msg(''); if (FECHA === hoyYmd()) recuerdo.poner('piraguas', D); } catch (e) { msg(e.message, 'error'); }
+}
 const moverDia = (n) => { FECHA = sumar(FECHA, n); cargar(); };
 $('ant').onclick = () => moverDia(-1); $('sig').onclick = () => moverDia(1);
 $('hoy').onclick = () => { FECHA = hoyYmd(); cargar(); };
@@ -329,5 +338,6 @@ $('seg').addEventListener('click', (ev) => {
   catch (e) { msg(e.message, 'error'); }
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
 </body>
 </html>
