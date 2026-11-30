@@ -342,6 +342,8 @@
     <div class="fila2" id="cfCampos"><div id="cfCajaTipo"><label>Tipo</label><select id="cfTipo">
       <option value="entrada">Entrada</option><option value="inicio_pausa">Inicio de pausa</option><option value="fin_pausa">Fin de pausa</option><option value="salida">Salida</option></select></div>
       <div><label>Hora</label><input type="time" id="cfHora"></div></div>
+    <label id="cfCajaClub" style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--tinta)">
+      <input type="checkbox" id="cfClub" style="width:22px;height:22px;flex:none"> Ubicación: Club Escuela de Piragüismo Aranjuez</label>
     <label>Motivo (obligatorio)</label>
     <div class="motivosRap" id="cfRap"><button type="button">Se me olvidó fichar</button><button type="button">Fiché a una hora equivocada</button><button type="button">La app no funcionaba</button><button type="button">Fiché dos veces</button></div>
     <textarea id="cfMotivo" rows="2" maxlength="500"></textarea>
@@ -414,7 +416,7 @@ async function api(accion, datos) {
 }
 // Sin sesión válida: al inicio de CEPA, que activa el móvil con el código por correo
 function entrar() {
-  guardado.poner('mizona_sesion', null);
+  guardado.poner('mizona_sesion', null); guardado.poner('mizona_resumen', null);
   location.replace('index.html');
   return new Promise(() => {});
 }
@@ -554,6 +556,7 @@ function lunesDe(ymd) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.g
 
 function pintarTodo() {
   const d = DATOS; if (!d) return;
+  try { guardado.poner('mizona_resumen', JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {}   // la próxima vez se ve al instante (solo con esta misma sesión)
   const v = d.vacaciones;
   // Portada: ausencias
   $('resumenVac').innerHTML = `<b>${v.disponibles} días de vacaciones disponibles</b><span>${v.usados} disfrutados · ${v.pendientes} pendientes de aprobar · ${v.dias} al año</span>`;
@@ -792,6 +795,7 @@ function pintarDiaCf(r) {
   const orden = CF.lista.slice().sort((a, b) => a.hora.localeCompare(b.hora));
   $('cfLista').innerHTML = (r.desdeHolded && !CF.lista.some((f) => f.vigente) ? '<li class="vacio">La jornada de este día viene de Holded: para cambiarla, habla con el club.</li>' : '') +
     (orden.length ? orden.map((f) => `<li style="${f.vigente ? '' : 'opacity:.55'}"><span><b style="font-weight:600;${f.vigente ? '' : 'text-decoration:line-through'}">${esc(f.hora)}</b> · ${esc(f.tipoTexto)}
+        ${f.ubicacion ? `<span class="sub">📍 ${esc(f.ubicacion)}</span>` : ''}
         ${f.correccion ? `<span class="sub">${f.vigente ? 'Corregido' : 'Cambio'} por ${esc(f.quien)} · «${esc(f.motivo)}»</span>` : (f.vigente ? '' : '<span class="sub">Corregido</span>')}</span>
         <span class="dcha">${f.vigente ? `<button type="button" class="chip" data-cf="cambiar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--azul)">Cambiar hora</button>
           <button type="button" class="chip" data-cf="quitar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--rojo);margin-left:4px">Quitar</button>` : ''}</span></li>`).join('')
@@ -800,7 +804,8 @@ function pintarDiaCf(r) {
 function abrirFormCf(accion, f) {
   CF.accion = accion; CF.f = f || null;
   $('cfTitulo').textContent = accion === 'anadir' ? 'Añadir un fichaje' : accion === 'cambiar' ? `Cambiar la hora de «${f.tipoTexto}» (${f.hora})` : `Quitar «${f.tipoTexto}» de las ${f.hora}`;
-  $('cfCampos').classList.toggle('oculto', accion === 'quitar'); $('cfCajaTipo').classList.toggle('oculto', accion !== 'anadir');
+  $('cfCampos').classList.toggle('oculto', accion === 'quitar'); $('cfCajaClub').classList.toggle('oculto', accion === 'quitar');
+  $('cfClub').checked = accion === 'anadir' || !!(f && f.ubicacion === 'Club Escuela de Piragüismo Aranjuez'); $('cfCajaTipo').classList.toggle('oculto', accion !== 'anadir');
   if (accion === 'anadir') { const ult = CF.lista.filter((x) => x.vigente).sort((a, b) => a.hora.localeCompare(b.hora)).pop();
     $('cfTipo').value = !ult || ult.tipo === 'salida' ? 'entrada' : ult.tipo === 'inicio_pausa' ? 'fin_pausa' : 'salida'; $('cfHora').value = ''; }
   if (accion === 'cambiar') $('cfHora').value = f.hora;
@@ -825,7 +830,7 @@ $('btnCfGuardar').addEventListener('click', async () => {
   $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
   try {
     const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, accion: CF.accion, id: CF.f ? CF.f.id : null,
-      tipo: $('cfTipo').value, hora: $('cfHora').value, motivo: $('cfMotivo').value });
+      tipo: $('cfTipo').value, hora: $('cfHora').value, motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
     cerrarFormCf(); pintarDiaCf(r); toast('Corrección guardada');
     cargarResumen().catch(() => {}); cargarHoy().catch(() => {});
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
@@ -869,6 +874,8 @@ $('btnEgGuardar').addEventListener('click', async () => {
   if (location.hash.match(/t=/)) history.replaceState(null, '', location.pathname);
   mostrar();
   if (!SESION) return entrar();
+  // Lo último que se vio, al instante; enseguida se actualiza con lo del servidor
+  try { const c = JSON.parse(guardado.leer('mizona_resumen') || 'null'); if (c && c.s === SESION.slice(-12) && c.d && !DATOS) { DATOS = c.d; pintarTodo(); } } catch (e) {}
   cargarHoy().catch((e) => { $('estadoF').textContent = e.message; });
   try { await cargarResumen(); } catch (e) { toast(e.message); }
 })();
