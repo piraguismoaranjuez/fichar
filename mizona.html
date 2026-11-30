@@ -236,11 +236,13 @@
     </div>
     <div id="cajaJornada" class="oculto"></div>
     <div id="cajaTurnos" class="oculto"><div class="etq">Mis próximos turnos</div><ul class="lista" id="listaTurnosMZ"></ul></div>
-    <div class="etq">Últimas jornadas</div>
+    <div class="etq" style="display:flex;justify-content:space-between;align-items:center">Últimas jornadas
+      <button type="button" class="chip" id="btnCorregirF" style="border:0;font:inherit;font-size:13.5px;color:var(--azul);text-transform:none;letter-spacing:0">✎ Añadir o corregir fichajes</button></div>
     <ul class="lista" id="listaJornadas"></ul>
     <p class="nota">La hora de cada fichaje la registra el servidor. Al fichar se guarda tu ubicación en ese momento,
       solo para acreditar dónde se registró la jornada; no se te localiza en ningún otro momento.
-      Si te olvidaste de fichar o hay un error, díselo al club para que lo corrija.</p>
+      Si te olvidaste de fichar o hay un error, toca el día (o «Añadir o corregir fichajes») y corrígelo con el motivo:
+      el fichaje original no se borra, queda tachado, y el club ve quién lo cambió y por qué.</p>
   </div>
 </section>
 
@@ -328,6 +330,26 @@
   <div class="msg" id="msgFuera"></div>
   <div class="acciones"><button class="bAzul" id="btnFuera">Fichar con este motivo</button><button class="bLinea" style="margin:0" id="btnFueraCancelar">No fichar</button></div>
   <p class="nota">Se guarda la hora real a la que fichas. El club verá el motivo.</p>
+</div></div>
+
+<!-- Hoja para añadir o corregir fichajes -->
+<div class="modal oculto" id="modalCorr"><div class="sheet">
+  <h2>Añadir o corregir fichajes</h2>
+  <label>Día</label><input type="date" id="cfFecha">
+  <ul class="lista" id="cfLista" style="margin-top:8px"></ul>
+  <div id="cfForm" class="oculto" style="border-top:1px solid var(--linea);margin-top:6px;padding-top:4px">
+    <h3 id="cfTitulo" style="font-size:17px;margin:12px 0 0"></h3>
+    <div class="fila2" id="cfCampos"><div id="cfCajaTipo"><label>Tipo</label><select id="cfTipo">
+      <option value="entrada">Entrada</option><option value="inicio_pausa">Inicio de pausa</option><option value="fin_pausa">Fin de pausa</option><option value="salida">Salida</option></select></div>
+      <div><label>Hora</label><input type="time" id="cfHora"></div></div>
+    <label>Motivo (obligatorio)</label>
+    <div class="motivosRap" id="cfRap"><button type="button">Se me olvidó fichar</button><button type="button">Fiché a una hora equivocada</button><button type="button">La app no funcionaba</button><button type="button">Fiché dos veces</button></div>
+    <textarea id="cfMotivo" rows="2" maxlength="500"></textarea>
+    <div class="msg" id="msgCf"></div>
+    <div class="acciones"><button class="bAzul" id="btnCfGuardar">Guardar</button><button class="bLinea" style="margin:0" id="btnCfVolver">Cancelar</button></div>
+  </div>
+  <div class="acciones" id="cfAcciones"><button class="bAzul" id="btnCfAnadir">＋ Añadir un fichaje</button><button class="bLinea" style="margin:0" id="btnCfCerrar">Cerrar</button></div>
+  <p class="nota">Puedes corregir los últimos 31 días. El fichaje original no se borra: queda tachado y el club ve quién lo cambió, cuándo y por qué.</p>
 </div></div>
 
 <!-- Hoja para corregir un gasto ya enviado -->
@@ -566,7 +588,7 @@ function pintarTodo() {
   const semana = d.jornadas.filter((j) => j.dia >= lunes).reduce((t, j) => t + j.horas, 0);
   $('hSemana').textContent = hm(semana); $('hContrato').textContent = d.horasContrato ? d.horasContrato + ' h' : '–';
   pintarJornada(d, semana);
-  $('listaJornadas').innerHTML = d.jornadas.length ? d.jornadas.map((j) => `<li><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
+  $('listaJornadas').innerHTML = d.jornadas.length ? d.jornadas.map((j) => `<li data-dia="${esc(j.dia)}" style="cursor:pointer"><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
       <span class="sub">${esc(j.entrada)} – ${esc(j.salida || '…')}${j.pausa ? ' · pausa ' + hm(j.pausa) : ''}</span></span>
       <span class="dcha">${j.abierta ? (j.dia === hoyYmd() ? '<span class="chip ambar">En curso</span>' : '<span class="chip rojo">Sin cerrar</span>') : hm(j.horas)}</span></li>`).join('')
     : '<li class="vacio">Todavía no hay jornadas.</li>';
@@ -750,6 +772,64 @@ $('btnGasto').addEventListener('click', async () => {
     msg.textContent = 'Enviado. ¡Gracias!'; msg.className = 'msg ok';
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
   finally { $('btnGasto').disabled = false; }
+});
+
+// ---------- Añadir o corregir fichajes (queda constancia: el original no se borra) ----------
+const CF = { fecha: null, lista: [], accion: null, f: null };
+function abrirCorreccion(fecha) {
+  const hoy = hoyYmd(), min = new Date(Date.now() - 31 * 864e5).toLocaleDateString('sv-SE', zona);
+  $('cfFecha').max = hoy; $('cfFecha').min = min; $('cfFecha').value = fecha || hoy;
+  $('modalCorr').classList.remove('oculto'); cargarDiaCf();
+}
+async function cargarDiaCf() {
+  CF.fecha = $('cfFecha').value; cerrarFormCf();
+  $('cfLista').innerHTML = '<li class="vacio">Cargando…</li>';
+  try { pintarDiaCf(await api('fichajes', { op: 'dia', fecha: CF.fecha })); }
+  catch (e) { $('cfLista').innerHTML = `<li class="vacio">${esc(e.message)}</li>`; }
+}
+function pintarDiaCf(r) {
+  CF.lista = r.fichajes || [];
+  const orden = CF.lista.slice().sort((a, b) => a.hora.localeCompare(b.hora));
+  $('cfLista').innerHTML = (r.desdeHolded && !CF.lista.some((f) => f.vigente) ? '<li class="vacio">La jornada de este día viene de Holded: para cambiarla, habla con el club.</li>' : '') +
+    (orden.length ? orden.map((f) => `<li style="${f.vigente ? '' : 'opacity:.55'}"><span><b style="font-weight:600;${f.vigente ? '' : 'text-decoration:line-through'}">${esc(f.hora)}</b> · ${esc(f.tipoTexto)}
+        ${f.correccion ? `<span class="sub">${f.vigente ? 'Corregido' : 'Cambio'} por ${esc(f.quien)} · «${esc(f.motivo)}»</span>` : (f.vigente ? '' : '<span class="sub">Corregido</span>')}</span>
+        <span class="dcha">${f.vigente ? `<button type="button" class="chip" data-cf="cambiar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--azul)">Cambiar hora</button>
+          <button type="button" class="chip" data-cf="quitar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--rojo);margin-left:4px">Quitar</button>` : ''}</span></li>`).join('')
+      : (r.desdeHolded ? '' : '<li class="vacio">Ese día no hay fichajes.</li>'));
+}
+function abrirFormCf(accion, f) {
+  CF.accion = accion; CF.f = f || null;
+  $('cfTitulo').textContent = accion === 'anadir' ? 'Añadir un fichaje' : accion === 'cambiar' ? `Cambiar la hora de «${f.tipoTexto}» (${f.hora})` : `Quitar «${f.tipoTexto}» de las ${f.hora}`;
+  $('cfCampos').classList.toggle('oculto', accion === 'quitar'); $('cfCajaTipo').classList.toggle('oculto', accion !== 'anadir');
+  if (accion === 'anadir') { const ult = CF.lista.filter((x) => x.vigente).sort((a, b) => a.hora.localeCompare(b.hora)).pop();
+    $('cfTipo').value = !ult || ult.tipo === 'salida' ? 'entrada' : ult.tipo === 'inicio_pausa' ? 'fin_pausa' : 'salida'; $('cfHora').value = ''; }
+  if (accion === 'cambiar') $('cfHora').value = f.hora;
+  $('cfMotivo').value = ''; $('msgCf').textContent = ''; $('msgCf').className = 'msg';
+  $('btnCfGuardar').textContent = accion === 'quitar' ? 'Quitar fichaje' : 'Guardar';
+  $('cfForm').classList.remove('oculto'); $('cfAcciones').classList.add('oculto');
+}
+function cerrarFormCf() { $('cfForm').classList.add('oculto'); $('cfAcciones').classList.remove('oculto'); CF.accion = null; CF.f = null; }
+$('cfFecha').addEventListener('change', cargarDiaCf);
+$('cfLista').addEventListener('click', (ev) => { const b = ev.target.closest('[data-cf]'); if (!b) return;
+  abrirFormCf(b.dataset.cf, CF.lista.find((x) => String(x.id) === b.dataset.id)); });
+$('cfRap').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) $('cfMotivo').value = b.textContent; });
+$('btnCfAnadir').addEventListener('click', () => abrirFormCf('anadir'));
+$('btnCfVolver').addEventListener('click', cerrarFormCf);
+$('btnCfCerrar').addEventListener('click', () => $('modalCorr').classList.add('oculto'));
+$('btnCorregirF').addEventListener('click', () => abrirCorreccion());
+$('listaJornadas').addEventListener('click', (ev) => { const li = ev.target.closest('li[data-dia]'); if (li) abrirCorreccion(li.dataset.dia); });
+$('btnCfGuardar').addEventListener('click', async () => {
+  const msg = $('msgCf');
+  if ($('cfMotivo').value.trim().length < 5) { msg.textContent = 'Escribe el motivo (al menos 5 letras).'; msg.className = 'msg error'; return; }
+  if (CF.accion !== 'quitar' && !$('cfHora').value) { msg.textContent = 'Indica la hora.'; msg.className = 'msg error'; return; }
+  $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
+  try {
+    const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, accion: CF.accion, id: CF.f ? CF.f.id : null,
+      tipo: $('cfTipo').value, hora: $('cfHora').value, motivo: $('cfMotivo').value });
+    cerrarFormCf(); pintarDiaCf(r); toast('Corrección guardada');
+    cargarResumen().catch(() => {}); cargarHoy().catch(() => {});
+  } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
+  finally { $('btnCfGuardar').disabled = false; }
 });
 
 // Corregir un gasto ya enviado (para qué es, Federación, competición, pago y nota)
