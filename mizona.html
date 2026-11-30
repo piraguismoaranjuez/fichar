@@ -283,21 +283,15 @@
 <section class="vista oculto" id="v-gastos">
   <div class="cabBlanca"><button class="volver" data-ir="inicio" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1>Gastos</h1></div>
   <div class="pag">
-    <div class="gris"><span>Haz una foto del ticket entero, bien iluminado y sin sombras, o elige un PDF. Los datos se leen solos: solo tienes que revisarlos.</span></div>
+    <div class="gris"><span>Haz una foto del ticket entero, bien iluminado y sin sombras, o elige un PDF. No hace falta escribir el importe ni la fecha: Holded los lee solo del ticket.</span></div>
     <div class="sheet" style="padding:0;border-radius:0;max-height:none">
       <label>Foto o PDF</label><input type="file" id="gArchivo" accept="image/*,application/pdf">
       <img id="gVista" class="foto oculto" alt="Vista previa">
-      <div class="fila2"><div><label>Fecha del ticket</label><input type="date" id="gFecha"></div>
-        <div><label>Importe total (€)</label><input id="gImporte" inputmode="decimal" placeholder="0,00"></div></div>
       <label>¿Para qué es?</label><select id="gCategoria"></select>
       <label style="display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--tinta);font-weight:600">
         <input type="checkbox" id="gFmp" style="width:22px;height:22px;flex:none"> Lo paga la Federación Madrileña</label>
       <div id="gCajaFmp" class="oculto" style="border-left:3px solid var(--ambar);padding-left:12px;margin-top:6px">
         <label>Competición</label><select id="gComp"></select>
-        <label>Empresa del ticket</label><input id="gProveedor" maxlength="120" placeholder="E.S. CAMPSA, CARREFOUR, S.A.…">
-        <div class="fila2"><div><label>CIF</label><input id="gCif" maxlength="20" placeholder="B12345678"></div>
-          <div><label>Nº factura / ticket</label><input id="gNumFactura" maxlength="60"></div></div>
-        <label>Concepto</label><input id="gConcepto" maxlength="120" placeholder="Compra combustible viaje, peaje, alojamiento…">
         <label>Pago</label><select id="gFormaPago"><option value="CEPA">Pagado con la tarjeta / cuenta del club</option>
           <option value="PAGADO POR EL TRABAJADOR">Lo he pagado yo (hay que devolvérmelo)</option><option value="PENDIENTE PAGO FMP">Pendiente: lo paga directamente la Federación</option></select>
       </div>
@@ -334,6 +328,24 @@
   <div class="msg" id="msgFuera"></div>
   <div class="acciones"><button class="bAzul" id="btnFuera">Fichar con este motivo</button><button class="bLinea" style="margin:0" id="btnFueraCancelar">No fichar</button></div>
   <p class="nota">Se guarda la hora real a la que fichas. El club verá el motivo.</p>
+</div></div>
+
+<!-- Hoja para corregir un gasto ya enviado -->
+<div class="modal oculto" id="modalGasto"><div class="sheet">
+  <h2>Corregir gasto</h2>
+  <p id="egTexto" class="nota" style="margin:0 0 4px"></p>
+  <label>¿Para qué es?</label><select id="egCategoria"></select>
+  <label style="display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--tinta);font-weight:600">
+    <input type="checkbox" id="egFmp" style="width:22px;height:22px;flex:none"> Lo paga la Federación Madrileña</label>
+  <div id="egCajaFmp" class="oculto" style="border-left:3px solid var(--ambar);padding-left:12px;margin-top:6px">
+    <label>Competición</label><select id="egComp"></select>
+    <label>Pago</label><select id="egFormaPago"><option value="CEPA">Pagado con la tarjeta / cuenta del club</option>
+      <option value="PAGADO POR EL TRABAJADOR">Lo he pagado yo (hay que devolvérmelo)</option><option value="PENDIENTE PAGO FMP">Pendiente: lo paga directamente la Federación</option></select>
+  </div>
+  <label>Nota (opcional)</label><input id="egNota" maxlength="300">
+  <div class="msg" id="msgEg"></div>
+  <div class="acciones"><button class="bAzul" id="btnEgGuardar">Guardar cambios</button><button class="bLinea" style="margin:0" id="btnEgCancelar">Cancelar</button></div>
+  <p class="nota">La foto no se puede cambiar. Si te has equivocado de ticket, envía el bueno y avisa al club.</p>
 </div></div>
 
 <div class="toast oculto" id="toast"></div>
@@ -594,7 +606,8 @@ function pintarTodo() {
     if (c) c.insertAdjacentHTML('afterbegin', `<span style="font-size:14px;margin-right:8px">${Number(n.liquido).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</span>`); });
   // Gastos
   $('listaGastos').innerHTML = d.facturas.length ? d.facturas.map((f) => `<li><span>${esc(f.categoria || f.nota || 'Ticket')}${f.fmp ? ' <span class="chip ambar">Federación</span>' : ''}
-      <span class="sub">${esc(f.nota || '')}</span></span><span class="dcha">${f.importe != null ? f.importe.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) + '<br>' : ''}<span class="sub">${esc(f.fecha.slice(0, 10))}</span></span></li>`).join('')
+      <span class="sub">${esc(f.nota || '')}</span>${f.id && f.editable ? `<button type="button" class="chip" data-editar-gasto="${f.id}" style="border:0;margin-top:6px;font:inherit;font-size:13px;color:var(--azul)">✎ Corregir</button>` : ''}</span>
+      <span class="dcha">${f.importe != null ? f.importe.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) + '<br>' : ''}<span class="sub">${esc(f.fecha.slice(0, 10))}</span></span></li>`).join('')
     : '<li class="vacio">Todavía no has enviado ninguno.</li>';
 }
 
@@ -703,43 +716,19 @@ $('gArchivo').addEventListener('change', async () => {
       GASTO = { mime: 'image/jpeg', datos: url.split(',')[1] };
       $('gVista').src = url; $('gVista').classList.remove('oculto');
     }
-    leerTicketAuto();
   } catch (e) { $('msgGasto').textContent = e.message; $('msgGasto').className = 'msg error'; }
 });
-// Lee el ticket (Claude o, si falla, Google) y rellena lo que esté vacío; el trabajador solo revisa
-const CAMPOS_AUTO = { fecha: 'gFecha', importe: 'gImporte', categoria: 'gCategoria', proveedor: 'gProveedor', cif: 'gCif', num_factura: 'gNumFactura', concepto: 'gConcepto' };
-async function leerTicketAuto() {
-  const yo = GASTO, msg = $('msgGasto');
-  Object.values(CAMPOS_AUTO).forEach((id) => $(id).classList.remove('auto'));
-  $('btnGasto').disabled = true; msg.textContent = 'Leyendo el ticket…'; msg.className = 'msg';
-  try {
-    await prepararGastos();
-    const r = await api('leerTicket', { mime: yo.mime, datos: yo.datos });
-    if (GASTO !== yo) return;   // ha cambiado de foto mientras leía
-    let n = 0;
-    Object.entries(CAMPOS_AUTO).forEach(([k, id]) => {
-      if (r[k] == null || r[k] === '') return;
-      const el = $(id), vacio = !el.value || (k === 'fecha' && el.value === hoyYmd());
-      if (!vacio) return;
-      el.value = k === 'importe' ? Number(r[k]).toFixed(2).replace('.', ',') : r[k];
-      if (el.value) { el.classList.add('auto'); n++; }
-    });
-    msg.textContent = n ? 'Datos leídos del ticket: revísalos (en amarillo) y envía.' : 'No se ha podido leer el ticket: rellena los datos a mano.';
-    msg.className = 'msg ' + (n ? 'ok' : '');
-  } catch (e) { if (GASTO === yo) { msg.textContent = 'No se ha podido leer el ticket: rellena los datos a mano.'; msg.className = 'msg'; } }
-  finally { if (GASTO === yo) $('btnGasto').disabled = false; }
-}
-['gFecha', 'gImporte', 'gCategoria', 'gProveedor', 'gCif', 'gNumFactura', 'gConcepto'].forEach((id) => $(id).addEventListener('input', () => $(id).classList.remove('auto')));
 // Categorías y competiciones abiertas (se cargan al abrir Gastos)
 let DATOS_GASTOS = null;
 async function prepararGastos() {
-  if (!$('gFecha').value) $('gFecha').value = hoyYmd();
   if (DATOS_GASTOS) return;
   try {
     DATOS_GASTOS = await api('datosGastos');
-    $('gCategoria').innerHTML = '<option value="">Elige…</option>' + DATOS_GASTOS.categorias.map((c) => `<option value="${c.clave}">${esc(c.nombre)}</option>`).join('');
-    $('gComp').innerHTML = DATOS_GASTOS.competiciones.length ? DATOS_GASTOS.competiciones.map((c) => `<option value="${c.id}">${esc(c.nombre)}${c.lugar ? ' (' + esc(c.lugar) + ')' : ''}</option>`).join('')
+    const cats = '<option value="">Elige…</option>' + DATOS_GASTOS.categorias.map((c) => `<option value="${c.clave}">${esc(c.nombre)}</option>`).join('');
+    const comps = DATOS_GASTOS.competiciones.length ? DATOS_GASTOS.competiciones.map((c) => `<option value="${c.id}">${esc(c.nombre)}${c.lugar ? ' (' + esc(c.lugar) + ')' : ''}</option>`).join('')
       : '<option value="">No hay ninguna abierta: pide al club que la cree</option>';
+    $('gCategoria').innerHTML = $('egCategoria').innerHTML = cats;
+    $('gComp').innerHTML = $('egComp').innerHTML = comps;
   } catch (e) { $('msgGasto').textContent = e.message; $('msgGasto').className = 'msg error'; }
 }
 $('gFmp').addEventListener('change', () => $('gCajaFmp').classList.toggle('oculto', !$('gFmp').checked));
@@ -750,20 +739,49 @@ document.addEventListener('click', (ev) => { if (ev.target.closest('[data-ir="ga
 $('btnGasto').addEventListener('click', async () => {
   const msg = $('msgGasto');
   if (!GASTO) { msg.textContent = 'Primero haz la foto o elige el archivo.'; msg.className = 'msg error'; return; }
-  if (!$('gImporte').value.trim()) { msg.textContent = 'Indica el importe total del ticket.'; msg.className = 'msg error'; return; }
   if (!$('gCategoria').value) { msg.textContent = 'Elige para qué es el gasto.'; msg.className = 'msg error'; return; }
-  if ($('gFmp').checked && (!$('gComp').value || !$('gProveedor').value.trim())) { msg.textContent = 'Para la Federación: elige la competición y escribe la empresa del ticket.'; msg.className = 'msg error'; return; }
+  if ($('gFmp').checked && !$('gComp').value) { msg.textContent = 'Para la Federación: elige la competición.'; msg.className = 'msg error'; return; }
   $('btnGasto').disabled = true; msg.textContent = 'Enviando…'; msg.className = 'msg';
   try {
-    DATOS = await api('enviarFactura', Object.assign({ nota: $('gNota').value, fecha: $('gFecha').value, importe: $('gImporte').value,
-      categoria: $('gCategoria').value, fmp: $('gFmp').checked, competicion_id: $('gComp').value, proveedor: $('gProveedor').value,
-      cif: $('gCif').value, num_factura: $('gNumFactura').value, concepto: $('gConcepto').value, forma_pago: $('gFormaPago').value }, GASTO));
+    DATOS = await api('enviarFactura', Object.assign({ nota: $('gNota').value, categoria: $('gCategoria').value, fmp: $('gFmp').checked,
+      competicion_id: $('gComp').value, forma_pago: $('gFormaPago').value }, GASTO));
     pintarTodo(); GASTO = null; $('gArchivo').value = ''; $('gVista').classList.add('oculto');
-    ['gNota', 'gImporte', 'gProveedor', 'gCif', 'gNumFactura', 'gConcepto'].forEach((x) => ($(x).value = ''));
-    Object.values(CAMPOS_AUTO).forEach((id) => $(id).classList.remove('auto')); $('gFecha').value = hoyYmd(); $('gCategoria').value = '';
+    $('gNota').value = ''; $('gCategoria').value = ''; $('gFmp').checked = false; $('gCajaFmp').classList.add('oculto');
     msg.textContent = 'Enviado. ¡Gracias!'; msg.className = 'msg ok';
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
   finally { $('btnGasto').disabled = false; }
+});
+
+// Corregir un gasto ya enviado (para qué es, Federación, competición, pago y nota)
+let GASTO_EDIT = null;
+$('egFmp').addEventListener('change', () => $('egCajaFmp').classList.toggle('oculto', !$('egFmp').checked));
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-editar-gasto]'); if (!b) return;
+  const f = (DATOS.facturas || []).find((x) => String(x.id) === b.dataset.editarGasto); if (!f) return;
+  await prepararGastos();
+  GASTO_EDIT = f;
+  $('egTexto').textContent = 'Enviado el ' + f.fecha + (f.importe != null ? ' · ' + f.importe.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) : '');
+  $('egCategoria').value = f.categoria_clave || '';
+  $('egFmp').checked = !!f.fmp; $('egCajaFmp').classList.toggle('oculto', !f.fmp);
+  if (f.competicion_id) $('egComp').value = String(f.competicion_id);
+  $('egFormaPago').value = f.forma_pago || 'CEPA';
+  $('egNota').value = f.nota_texto || '';
+  $('msgEg').textContent = ''; $('msgEg').className = 'msg';
+  $('modalGasto').classList.remove('oculto');
+});
+$('btnEgCancelar').addEventListener('click', () => { $('modalGasto').classList.add('oculto'); GASTO_EDIT = null; });
+$('btnEgGuardar').addEventListener('click', async () => {
+  const msg = $('msgEg');
+  if (!GASTO_EDIT) return;
+  if (!$('egCategoria').value) { msg.textContent = 'Elige para qué es el gasto.'; msg.className = 'msg error'; return; }
+  if ($('egFmp').checked && !$('egComp').value) { msg.textContent = 'Para la Federación: elige la competición.'; msg.className = 'msg error'; return; }
+  $('btnEgGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
+  try {
+    DATOS = await api('editarFactura', { id: GASTO_EDIT.id, categoria: $('egCategoria').value, fmp: $('egFmp').checked,
+      competicion_id: $('egComp').value, forma_pago: $('egFormaPago').value, nota: $('egNota').value });
+    pintarTodo(); $('modalGasto').classList.add('oculto'); GASTO_EDIT = null; toast('Gasto corregido');
+  } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
+  finally { $('btnEgGuardar').disabled = false; }
 });
 
 // ---------- Arranque ----------
