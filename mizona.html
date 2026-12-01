@@ -814,20 +814,23 @@ async function cargarDiaCf() {
 function pintarDiaCf(r) {
   CF.lista = r.fichajes || [];
   const orden = CF.lista.slice().sort((a, b) => a.hora.localeCompare(b.hora));
-  $('cfLista').innerHTML = (r.desdeHolded && !CF.lista.some((f) => f.vigente) ? '<li class="vacio">La jornada de este día viene de Holded: para cambiarla, habla con el club.</li>' : '') +
+  const hol = r.desdeHolded && !CF.lista.some((f) => f.vigente) ? (r.holded || []) : [];
+  CF.holded = hol.length > 0; CF.holdedLista = hol;
+  $('cfLista').innerHTML = (hol.length ? hol.map((f) => `<li><span><b style="font-weight:600">${esc(f.hora)}</b> · ${esc(f.tipoTexto)}<span class="sub">Fichado en Holded</span></span></li>`).join('') +
+      '<li class="vacio" style="text-align:left">Este día se fichó en Holded. Si te falta algo (por ejemplo, la salida), pulsa «Añadir un fichaje»: se copia aquí lo de Holded y lo completas.</li>' : '') +
     (orden.length ? orden.map((f) => `<li style="${f.vigente ? '' : 'opacity:.55'}"><span><b style="font-weight:600;${f.vigente ? '' : 'text-decoration:line-through'}">${esc(f.hora)}</b> · ${esc(f.tipoTexto)}
         ${f.ubicacion ? `<span class="sub">📍 ${esc(f.ubicacion)}</span>` : ''}
         ${f.correccion ? `<span class="sub">${f.vigente ? 'Corregido' : 'Cambio'} por ${esc(f.quien)} · «${esc(f.motivo)}»</span>` : (f.vigente ? '' : '<span class="sub">Corregido</span>')}</span>
         <span class="dcha">${f.vigente ? `<button type="button" class="chip" data-cf="cambiar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--azul)">Cambiar hora</button>
           <button type="button" class="chip" data-cf="quitar" data-id="${f.id}" style="border:0;font:inherit;font-size:13px;color:var(--rojo);margin-left:4px">Quitar</button>` : ''}</span></li>`).join('')
-      : (r.desdeHolded ? '' : '<li class="vacio">Ese día no hay fichajes.</li>'));
+      : (hol.length ? '' : '<li class="vacio">Ese día no hay fichajes.</li>'));
 }
 function abrirFormCf(accion, f) {
   CF.accion = accion; CF.f = f || null;
   $('cfTitulo').textContent = accion === 'anadir' ? 'Añadir un fichaje' : accion === 'cambiar' ? `Cambiar la hora de «${f.tipoTexto}» (${f.hora})` : `Quitar «${f.tipoTexto}» de las ${f.hora}`;
   $('cfCampos').classList.toggle('oculto', accion === 'quitar'); $('cfCajaClub').classList.toggle('oculto', accion === 'quitar');
   $('cfClub').checked = accion === 'anadir' || !!(f && f.ubicacion === 'Club Escuela de Piragüismo Aranjuez'); $('cfCajaTipo').classList.toggle('oculto', accion !== 'anadir');
-  if (accion === 'anadir') { const ult = CF.lista.filter((x) => x.vigente).sort((a, b) => a.hora.localeCompare(b.hora)).pop();
+  if (accion === 'anadir') { const ult = (CF.holded ? CF.holdedLista : CF.lista.filter((x) => x.vigente)).slice().sort((a, b) => a.hora.localeCompare(b.hora)).pop();
     $('cfTipo').value = !ult || ult.tipo === 'salida' ? 'entrada' : ult.tipo === 'inicio_pausa' ? 'fin_pausa' : 'salida'; $('cfHora').value = ''; }
   if (accion === 'cambiar') $('cfHora').value = f.hora;
   $('cfMotivo').value = ''; $('msgCf').textContent = ''; $('msgCf').className = 'msg';
