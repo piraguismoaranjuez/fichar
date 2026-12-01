@@ -289,6 +289,9 @@
     <div class="sheet" style="padding:0;border-radius:0;max-height:none">
       <label>Foto o PDF</label><input type="file" id="gArchivo" accept="image/*,application/pdf">
       <img id="gVista" class="foto oculto" alt="Vista previa">
+      <div id="gGiro" class="oculto" style="display:flex;align-items:center;gap:10px;margin-top:8px">
+        <button type="button" class="chip" id="btnGirar" style="border:0;font:inherit;font-size:14px;color:var(--azul)">↻ Girar</button>
+        <span id="gGiroAviso" class="sub" style="color:var(--ambar)"></span></div>
       <label>¿Para qué es?</label><select id="gCategoria"></select>
       <label style="display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--tinta);font-weight:600">
         <input type="checkbox" id="gFmp" style="width:22px;height:22px;flex:none"> Lo paga la Federación Madrileña</label>
@@ -723,21 +726,33 @@ document.addEventListener('click', async (ev) => {
 
 // ---------- Gastos ----------
 let GASTO = null;
-function comprimir(archivo) {
+// La foto se manda tal y como se ve aquí (derecha, según el móvil). Si sale tumbada, «↻ Girar» la pone bien.
+let FOTO = null, GIRO = 0;
+async function cargarFoto(archivo) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(archivo, { imageOrientation: 'from-image' }); } catch (e) { /* se prueba de la otra forma */ }
+  }
   return new Promise((ok, ko) => {
     const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1800 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
-      ok(c.toDataURL('image/jpeg', 0.82));
-    };
+    img.onload = () => ok(img);
     img.onerror = () => ko(new Error('No se puede leer la foto. Prueba a hacerla de nuevo.'));
     img.src = URL.createObjectURL(archivo);
   });
 }
+function pintarFoto() {
+  const w = FOTO.width, h = FOTO.height, k = Math.min(1, 1800 / Math.max(w, h));
+  const tw = Math.round(w * k), th = Math.round(h * k), rot = GIRO % 180 !== 0;
+  const c = document.createElement('canvas'); c.width = rot ? th : tw; c.height = rot ? tw : th;
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2); g.rotate(GIRO * Math.PI / 180); g.drawImage(FOTO, -tw / 2, -th / 2, tw, th);
+  const url = c.toDataURL('image/jpeg', 0.82);
+  GASTO = { mime: 'image/jpeg', datos: url.split(',')[1] };
+  $('gVista').src = url; $('gVista').classList.remove('oculto'); $('gGiro').classList.remove('oculto');
+  $('gGiroAviso').textContent = c.width > c.height * 1.15 ? 'Está tumbada: pulsa Girar hasta que se lea derecha.' : '';
+}
+$('btnGirar').addEventListener('click', () => { if (!FOTO) return; GIRO = (GIRO + 90) % 360; pintarFoto(); });
 $('gArchivo').addEventListener('change', async () => {
-  const a = $('gArchivo').files[0]; GASTO = null; $('gVista').classList.add('oculto'); $('msgGasto').textContent = '';
+  const a = $('gArchivo').files[0]; GASTO = null; FOTO = null; GIRO = 0; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto'); $('msgGasto').textContent = '';
   if (!a) return;
   try {
     if (a.type === 'application/pdf') {
@@ -745,9 +760,7 @@ $('gArchivo').addEventListener('change', async () => {
       const datos = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(a); });
       GASTO = { mime: 'application/pdf', datos }; $('msgGasto').textContent = 'PDF listo para enviar.';
     } else {
-      const url = await comprimir(a);
-      GASTO = { mime: 'image/jpeg', datos: url.split(',')[1] };
-      $('gVista').src = url; $('gVista').classList.remove('oculto');
+      FOTO = await cargarFoto(a); pintarFoto();
     }
   } catch (e) { $('msgGasto').textContent = e.message; $('msgGasto').className = 'msg error'; }
 });
@@ -778,7 +791,7 @@ $('btnGasto').addEventListener('click', async () => {
   try {
     DATOS = await api('enviarFactura', Object.assign({ nota: $('gNota').value, categoria: $('gCategoria').value, fmp: $('gFmp').checked,
       competicion_id: $('gComp').value, forma_pago: $('gFormaPago').value }, GASTO));
-    pintarTodo(); GASTO = null; $('gArchivo').value = ''; $('gVista').classList.add('oculto');
+    pintarTodo(); GASTO = null; FOTO = null; GIRO = 0; $('gArchivo').value = ''; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
     $('gNota').value = ''; $('gCategoria').value = ''; $('gFmp').checked = false; $('gCajaFmp').classList.add('oculto');
     msg.textContent = 'Enviado. ¡Gracias!'; msg.className = 'msg ok';
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
