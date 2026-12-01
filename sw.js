@@ -1,10 +1,10 @@
-// App CEPA · guarda en el móvil las páginas y los iconos (v15)
+// App CEPA · guarda en el móvil las páginas y los iconos (v21)
 // - Páginas (.html): se piden a GitHub; si no contesta en 3 s o no hay cobertura, se abre la copia guardada.
 //   Con cobertura normal siempre se ve la última versión publicada.
 // - Iconos e imágenes de la app: salen al momento de la copia guardada.
 // - Nunca guarda nada de Supabase ni de Apps Script (los datos de cada persona no pasan por aquí).
-const VERSION = 'cepa-v15';
-const PAGINAS = ['./', 'index.html', 'mizona.html', 'fisio.html', 'incidencias.html', 'piraguas.html',
+const VERSION = 'cepa-v21';
+const PAGINAS = ['./', 'index.html', 'mizona.html', 'fisio.html', 'fisio-historias.html', 'incidencias.html', 'piraguas.html',
   'voluntarios.html', 'reparaciones.html', 'taller.html', 'entrenamientos.html', 'logo.png', 'icono-180.png', 'icono-192.png'];
 
 self.addEventListener('install', (ev) => {

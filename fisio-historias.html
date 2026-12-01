@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CEPA">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<title>Historias clínicas · Fisioterapia</title>
+<style>
+  :root { --fondo: #f4f1ea; --tinta: #14232b; --suave: #5d6b72; --linea: #ddd6c8; --azul: #2e5797; --rojo: #a33b2b; --verde: #1f7a5a; --ambar: #b7791f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--linea); padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
+  header a, header button.link { color: var(--azul); text-decoration: none; font-weight: 600; font-size: 15px; background: none; border: 0; font-family: inherit; padding: 0; cursor: pointer; }
+  header b { flex: 1; text-align: center; font-size: 17px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 80px; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 22px 2px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h2 button { text-transform: none; letter-spacing: 0; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .fila { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .pac { cursor: pointer; } .pac:hover { border-color: var(--azul); }
+  .pac b { font-size: 16.5px; }
+  .sub { color: var(--suave); font-size: 14px; }
+  .chip { display: inline-block; font-size: 12.5px; border-radius: 99px; padding: 1px 9px; background: #eee9df; margin: 6px 4px 0 0; }
+  .chip.rojo { background: #f8e6e2; color: var(--rojo); } .chip.verde { background: #dcefe6; color: var(--verde); } .chip.azul { background: #e3ecfa; color: var(--azul); }
+  .vacio { text-align: center; color: var(--suave); padding: 24px 10px; }
+  .oculto { display: none !important; }
+  .msg { min-height: 20px; margin: 8px 0; font-size: 15px; } .msg.error { color: var(--rojo); } .msg.ok { color: var(--verde); }
+  input, textarea, select { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); }
+  textarea { min-height: 90px; resize: vertical; }
+  label { display: block; font-weight: 600; font-size: 14.5px; margin: 12px 0 5px; }
+  label.check { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; }
+  label.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .dos label { margin-top: 12px; }
+  button.b { border: 1px solid var(--linea); background: #fff; color: var(--azul); font: inherit; font-size: 14.5px; font-weight: 600; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  button.b.prin { background: var(--azul); border-color: var(--azul); color: #fff; }
+  button.b.peligro { color: var(--rojo); }
+  button.grande { width: 100%; border: 0; background: var(--azul); color: #fff; font: inherit; font-weight: 650; border-radius: 12px; padding: 14px; margin-top: 16px; cursor: pointer; }
+  button[disabled] { opacity: .5; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .buscar { display: flex; gap: 8px; margin-bottom: 12px; } .buscar button { flex: none; }
+  .candado { max-width: 420px; margin: 30px auto; }
+  .candado h1 { font-size: 22px; margin: 0 0 6px; }
+  .aviso-legal { background: #fff7e8; border: 1px solid #f0dcb4; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: #6b4b12; margin-top: 18px; }
+  .nota-h { border-left: 3px solid var(--linea); padding: 2px 0 2px 12px; margin: 0 0 14px; }
+  .nota-h .cab { font-size: 13px; color: var(--suave); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .nota-h .cab b { color: var(--tinta); text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
+  .nota-h .txt { white-space: pre-wrap; margin-top: 3px; }
+  .nota-h.corregida .txt { text-decoration: line-through; color: var(--suave); }
+  .nota-h.correccion { border-left-color: var(--ambar); }
+  .nota-h button { border: 0; background: none; color: var(--azul); font: inherit; font-size: 13px; padding: 0; cursor: pointer; }
+  .tipo-anamnesis { border-left-color: #6d8fc7; } .tipo-exploracion { border-left-color: #1baf7a; } .tipo-diagnostico { border-left-color: #b7791f; }
+  .tipo-plan { border-left-color: #7b5ea7; } .tipo-alta { border-left-color: #1f7a5a; }
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, 96vw); max-height: 92vh; }
+  dialog.ancho { width: min(760px, 98vw); }
+  dialog::backdrop { background: rgba(20, 35, 43, .45); }
+  dialog form { padding: 18px; overflow-y: auto; max-height: 92vh; }
+  dialog h3 { margin: 0 0 4px; font-size: 18px; }
+  dialog .pie { display: flex; gap: 8px; margin-top: 16px; position: sticky; bottom: -18px; background: #fff; padding: 10px 0 0; }
+  dialog .pie button { flex: 1; font: inherit; font-weight: 650; border-radius: 12px; padding: 12px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); cursor: pointer; }
+  dialog .pie button.prin { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .texto-doc { white-space: pre-wrap; background: #fbfaf6; border: 1px solid var(--linea); border-radius: 12px; padding: 12px; font-size: 14px; max-height: 38vh; overflow: auto; }
+  .firma { border: 2px dashed var(--linea); border-radius: 12px; background: #fff; touch-action: none; width: 100%; height: 190px; display: block; }
+  .tabla-acc { font-size: 13px; width: 100%; border-collapse: collapse; } .tabla-acc td { padding: 3px 6px; border-bottom: 1px solid #eee; }
+  details summary { cursor: pointer; color: var(--azul); font-size: 14px; margin-top: 8px; }
+  @media (max-width: 520px) { .dos { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><a href="fisio.html" id="volver">‹ Agenda</a><b>Historias clínicas</b><button class="link oculto" id="btnSalir">Salir</button></header>
+<main>
+  <!-- Entrar -->
+  <section id="vEntrar" class="candado">
+    <h1>🔒 Historias clínicas</h1>
+    <p class="sub">Solo para el fisioterapeuta. Entra con tu correo y tu contraseña (no es la llave del móvil de la app).</p>
+    <form id="fEntrar">
+      <label>Correo <input type="email" id="eEmail" autocomplete="username" required></label>
+      <label>Contraseña <input type="password" id="ePass" autocomplete="current-password" required></label>
+      <button class="grande" type="submit">Entrar</button>
+    </form>
+    <div class="msg" id="msgEntrar"></div>
+    <p class="sub"><button class="b" type="button" id="btnOlvido">He olvidado la contraseña</button></p>
+    <div class="aviso-legal">Contienen datos de salud. Por seguridad, la sesión se cierra sola tras 10 minutos sin usarla y al cerrar la página. Queda registrado quién abre cada historia.</div>
+  </section>
+
+  <!-- Crear contraseña (desde el correo de invitación o de «he olvidado») -->
+  <section id="vClave" class="candado oculto">
+    <h1>Crea tu contraseña</h1>
+    <p class="sub">Mínimo 10 caracteres. Que no sea la misma que usas en otros sitios.</p>
+    <form id="fClave">
+      <label>Contraseña nueva <input type="password" id="cPass1" autocomplete="new-password" minlength="10" required></label>
+      <label>Repítela <input type="password" id="cPass2" autocomplete="new-password" minlength="10" required></label>
+      <button class="grande" type="submit">Guardar contraseña</button>
+    </form>
+    <div class="msg" id="msgClave"></div>
+  </section>
+
+  <!-- Lista de pacientes -->
+  <section id="vLista" class="oculto">
+    <div class="buscar"><input type="search" id="buscar" placeholder="Buscar paciente…" autocomplete="off"><button class="b prin" id="btnNuevo">+ Paciente</button></div>
+    <div class="msg" id="msgLista"></div>
+    <div id="lista"></div>
+    <div class="acciones" style="margin-top:20px"><button class="b" id="btnAjustes">Ajustes y textos legales</button></div>
+  </section>
+
+  <!-- Historia de un paciente -->
+  <section id="vPac" class="oculto">
+    <div class="acciones" style="margin-top:0"><button class="b" id="btnALista">‹ Pacientes</button></div>
+    <div class="tarjeta" style="margin-top:10px">
+      <div class="fila"><div><b id="pNombre" style="font-size:19px"></b><div class="sub" id="pDatos"></div></div>
+        <button class="b" id="btnEditarPac">Editar datos</button></div>
+      <div id="pObs"></div>
+    </div>
+    <div class="msg" id="msgPac"></div>
+
+    <h2>Procesos <button class="b" id="btnProceso">+ Nuevo proceso</button></h2>
+    <div id="pProcesos"></div>
+
+    <h2>Documentos firmados</h2>
+    <div class="acciones" style="margin-top:0">
+      <button class="b" data-firmar="consentimiento">✍️ Consentimiento informado</button>
+      <button class="b" data-firmar="proteccion_datos">✍️ Protección de datos</button>
+      <button class="b" id="btnSubir">Subir documento (foto o PDF)</button>
+      <input type="file" id="fArchivo" accept="application/pdf,image/*" class="oculto">
+    </div>
+    <div id="pDocs" style="margin-top:10px"></div>
+
+    <h2>Historia clínica <button class="b prin" id="btnNota">+ Añadir nota</button></h2>
+    <div id="pNotas"></div>
+
+    <div class="acciones"><button class="b" id="btnImprimir">Imprimir / dar copia al paciente</button></div>
+    <details><summary>Quién ha abierto esta historia</summary><div id="pAccesos"></div></details>
+  </section>
+</main>
+
+<!-- Datos del paciente -->
+<dialog id="dPac"><form id="fPac" method="dialog">
+  <h3 id="dPacTit">Nuevo paciente</h3>
+  <input type="hidden" name="id">
+  <div class="dos"><label>Nombre <input name="nombre" required></label><label>Apellidos <input name="apellidos"></label></div>
+  <div class="dos"><label>Fecha de nacimiento <input type="date" name="fecha_nacimiento"></label><label>DNI / NIE <input name="documento"></label></div>
+  <div class="dos"><label>Teléfono <input name="telefono" inputmode="tel"></label><label>Correo <input name="email" type="email"></label></div>
+  <label>Grupo o equipo <input name="grupo"></label>
+  <div class="dos"><label>Padre, madre o tutor (si es menor) <input name="tutor_nombre"></label><label>DNI del tutor <input name="tutor_documento"></label></div>
+  <label>Observaciones importantes (alergias, avisos…) <textarea name="observaciones" style="min-height:60px"></textarea></label>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Guardar</button></div>
+</form></dialog>
+
+<!-- Nuevo proceso -->
+<dialog id="dProc"><form id="fProc" method="dialog">
+  <h3>Nuevo proceso</h3><p class="sub">Un proceso va desde la primera visita por un motivo hasta el alta.</p>
+  <label>Motivo de consulta <input name="motivo" required placeholder="Ej.: dolor de hombro derecho al remar"></label>
+  <label>Fecha de inicio <input type="date" name="fecha_inicio"></label>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Abrir proceso</button></div>
+</form></dialog>
+
+<!-- Nota -->
+<dialog id="dNota" class="ancho"><form id="fNota" method="dialog">
+  <h3 id="dNotaTit">Añadir nota</h3><p class="sub" id="dNotaSub"></p>
+  <input type="hidden" name="corrige_a">
+  <div class="dos"><label>Tipo <select name="tipo">
+      <option value="anamnesis">Anamnesis</option><option value="exploracion">Exploración</option><option value="diagnostico">Diagnóstico fisioterápico</option>
+      <option value="plan">Plan de tratamiento</option><option value="evolucion" selected>Evolución / sesión</option><option value="alta">Informe de alta</option><option value="otro">Otro</option></select></label>
+    <label>Fecha <input type="date" name="fecha"></label></div>
+  <label>Proceso <select name="proceso_id"></select></label>
+  <label>Texto <textarea name="texto" required style="min-height:180px"></textarea></label>
+  <p class="sub">Lo que se guarda no se puede borrar ni cambiar: si hay un error, usa «Corregir» en esa nota.</p>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Guardar nota</button></div>
+</form></dialog>
+
+<!-- Firma en pantalla -->
+<dialog id="dFirma" class="ancho"><form id="fFirma" method="dialog">
+  <h3 id="dFirmaTit"></h3><p class="sub">Que el paciente (o su padre, madre o tutor si es menor) lo lea y firme con el dedo.</p>
+  <div class="texto-doc" id="dFirmaTexto"></div>
+  <div class="dos"><label>Firma <input name="firmante" required></label><label>DNI / NIE de quien firma <input name="firmante_doc"></label></div>
+  <label class="check"><input type="checkbox" name="leido" required> He leído y entiendo este documento.</label>
+  <label>Firma aquí <canvas class="firma" id="lienzo"></canvas></label>
+  <div class="acciones" style="margin-top:4px"><button type="button" class="b" id="btnBorrarFirma">Borrar firma</button></div>
+  <div class="msg" id="msgFirma"></div>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Firmar y guardar</button></div>
+</form></dialog>
+
+<!-- Subir documento -->
+<dialog id="dSubir"><form id="fSubir" method="dialog">
+  <h3>Subir documento</h3><p class="sub" id="dSubirArchivo"></p>
+  <label>Qué es <select name="tipo"><option value="consentimiento">Consentimiento informado firmado</option><option value="proteccion_datos">Protección de datos firmada</option>
+    <option value="informe">Informe (médico, pruebas…)</option><option value="otro">Otro</option></select></label>
+  <label>Título <input name="titulo" placeholder="Ej.: Resonancia hombro 24/11/2026"></label>
+  <div class="dos"><label>Firmado por (si aplica) <input name="firmante"></label><label>Fecha de firma <input type="date" name="fecha"></label></div>
+  <div class="msg" id="msgSubir"></div>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Subir</button></div>
+</form></dialog>
+
+<!-- Ajustes -->
+<dialog id="dAjustes" class="ancho"><form id="fAjustes" method="dialog">
+  <h3>Ajustes y textos legales</h3>
+  <p class="sub">Salen en los documentos que firma el paciente. <b>Los textos que vienen son un borrador: que los revise la Federación o su asesor de protección de datos antes de usarlos.</b> Puedes usar {PACIENTE}, {PROFESIONAL}, {COLEGIADO}, {RESPONSABLE}, {CIF}, {DIRECCION}, {EMAIL}, {DPD} y {LUGAR}.</p>
+  <div class="dos"><label>Responsable de las historias <input name="responsable_nombre" placeholder="Federación Madrileña de Piragüismo"></label><label>CIF <input name="responsable_cif"></label></div>
+  <label>Dirección del responsable <input name="responsable_direccion"></label>
+  <div class="dos"><label>Correo para ejercer derechos <input name="responsable_email" type="email"></label><label>Correo del delegado de protección de datos <input name="dpd_email" type="email"></label></div>
+  <div class="dos"><label>Lugar de atención <input name="lugar_atencion"></label><label>Tu nº de colegiado <input name="colegiado"></label></div>
+  <label>Consentimiento informado <textarea name="texto_consentimiento" style="min-height:200px"></textarea></label>
+  <label>Información de protección de datos <textarea name="texto_proteccion" style="min-height:200px"></textarea></label>
+  <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Guardar</button></div>
+</form></dialog>
+
+<script>
+// ====== CONFIGURACIÓN (la misma que index.html) ======
+const SUPABASE_URL = "https://jwxcwypuvqzzjtljhlhz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_oroyxAbhQmwyRjRmUZ92Jg_7nmSYGd8";
+const CUBO = 'fisio-historias';
+const MINUTOS_INACTIVIDAD = 10;
+// =====================================================
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoyYmd = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+const fechaEs = (f) => f ? new Date(String(f).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const edad = (f) => { if (!f) return null; const n = new Date(f + 'T12:00:00Z'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) a--; return a; };
+const TIPOS_NOTA = { anamnesis: 'Anamnesis', exploracion: 'Exploración', diagnostico: 'Diagnóstico', plan: 'Plan de tratamiento', evolucion: 'Evolución', alta: 'Alta', otro: 'Otro' };
+const TIPOS_DOC = { consentimiento: 'Consentimiento informado', proteccion_datos: 'Protección de datos', informe: 'Informe', otro: 'Otro' };
+function vista(v) { ['vEntrar', 'vClave', 'vLista', 'vPac'].forEach((x) => $(x).classList.toggle('oculto', x !== v)); $('btnSalir').classList.toggle('oculto', !(v === 'vLista' || v === 'vPac')); window.scrollTo(0, 0); }
+function msg(id, t, tipo) { $(id).textContent = t || ''; $(id).className = 'msg' + (tipo ? ' ' + tipo : ''); }
+
+// ---------------- Sesión (solo en memoria: al cerrar la página, se acaba) ----------------
+const AUTH = { token: null, refresh: null, expira: 0, email: '' };
+async function auth(ruta, cuerpo, metodo, token) {
+  const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (token) cab.Authorization = 'Bearer ' + token;
+  const r = await fetch(SUPABASE_URL + '/auth/v1/' + ruta, { method: metodo || 'POST', headers: cab, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j.error_description || j.msg || j.message || j.error || ('Error ' + r.status);
+    throw new Error(/invalid login|invalid_grant|Invalid login credentials/i.test(m) ? 'Correo o contraseña incorrectos.' : /weak|short/i.test(m) ? 'La contraseña es demasiado débil.' : m);
+  }
+  return j;
+}
+function guardarSesion(j) { AUTH.token = j.access_token; AUTH.refresh = j.refresh_token; AUTH.expira = Date.now() + (j.expires_in || 3600) * 1000; AUTH.email = (j.user && j.user.email) || AUTH.email; }
+async function token() {
+  if (!AUTH.token) throw new Error('SESION');
+  if (Date.now() > AUTH.expira - 60e3) {
+    try { guardarSesion(await auth('token?grant_type=refresh_token', { refresh_token: AUTH.refresh })); }
+    catch (e) { cerrarSesion('La sesión ha caducado. Vuelve a entrar.'); throw new Error('SESION'); }
+  }
+  return AUTH.token;
+}
+async function rpc(fn, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await token() }, body: JSON.stringify(args || {}) });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (r.status === 401) { cerrarSesion('La sesión ha caducado. Vuelve a entrar.'); throw new Error('SESION'); }
+  if (!r.ok) {
+    const m = (j && (j.message || j.hint)) || ('Error ' + r.status);
+    if (/SIN_ACCESO/.test(m)) { cerrarSesion('Tu usuario no tiene acceso a las historias clínicas. Habla con el club.'); throw new Error('SESION'); }
+    throw new Error(m);
+  }
+  return j;
+}
+function cerrarSesion(aviso) {
+  const t = AUTH.token; Object.assign(AUTH, { token: null, refresh: null, expira: 0 });
+  if (t) fetch(SUPABASE_URL + '/auth/v1/logout', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + t } }).catch(() => {});
+  D = null; P = null; $('lista').innerHTML = ''; $('pNotas').innerHTML = ''; $('pDocs').innerHTML = '';
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  $('ePass').value = ''; vista('vEntrar'); msg('msgEntrar', aviso || '', aviso ? 'error' : '');
+}
+// Cierre por inactividad
+let ultimoUso = Date.now();
+['click', 'keydown', 'touchstart', 'pointerdown'].forEach((e) => document.addEventListener(e, () => (ultimoUso = Date.now()), { passive: true }));
+setInterval(() => { if (AUTH.token && Date.now() - ultimoUso > MINUTOS_INACTIVIDAD * 60e3) cerrarSesion('Se ha cerrado la sesión por inactividad.'); }, 15e3);
+window.addEventListener('pagehide', () => { if (AUTH.token) cerrarSesion(); });
+
+$('fEntrar').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); msg('msgEntrar', 'Entrando…');
+  try { guardarSesion(await auth('token?grant_type=password', { email: $('eEmail').value.trim(), password: $('ePass').value }));
+        AUTH.email = $('eEmail').value.trim(); $('ePass').value = ''; msg('msgEntrar', ''); await cargarLista(); }
+  catch (e) { if (e.message !== 'SESION') msg('msgEntrar', e.message, 'error'); }
+});
+$('btnOlvido').addEventListener('click', async () => {
+  const email = $('eEmail').value.trim();
+  if (!email) return msg('msgEntrar', 'Escribe tu correo y vuelve a pulsar «He olvidado la contraseña».', 'error');
+  try { await auth('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email });
+        msg('msgEntrar', 'Si ese correo tiene acceso, te llegará un enlace para crear una contraseña nueva.', 'ok'); }
+  catch (e) { msg('msgEntrar', e.message, 'error'); }
+});
+// Enlace del correo de invitación o de «he olvidado»: llega con la sesión en la dirección (#access_token=…&type=invite|recovery)
+(function () {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('error_description')) { msg('msgEntrar', 'El enlace no vale o ha caducado: ' + h.get('error_description').replace(/\+/g, ' '), 'error'); history.replaceState(null, '', location.pathname); return; }
+  if (h.get('access_token') && /invite|recovery|signup|magiclink/.test(h.get('type') || '')) {
+    guardarSesion({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: Number(h.get('expires_in')) || 3600 });
+    history.replaceState(null, '', location.pathname);   // que no quede la llave en la dirección
+    vista('vClave');
+  }
+})();
+$('fClave').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if ($('cPass1').value !== $('cPass2').value) return msg('msgClave', 'Las dos contraseñas no son iguales.', 'error');
+  if ($('cPass1').value.length < 10) return msg('msgClave', 'Tiene que tener al menos 10 caracteres.', 'error');
+  msg('msgClave', 'Guardando…');
+  try { const u = await auth('user', { password: $('cPass1').value }, 'PUT', await token()); AUTH.email = u.email || '';
+        $('cPass1').value = $('cPass2').value = ''; await cargarLista(); }
+  catch (e) { if (e.message !== 'SESION') msg('msgClave', e.message, 'error'); }
+});
+$('btnSalir').addEventListener('click', async () => { try { await rpc('fh_registrar', { p_paciente: null, p_accion: 'salir' }); } catch (e) {} cerrarSesion(); });
+
+// ---------------- Pacientes ----------------
+let D = null, P = null;
+async function cargarLista() {
+  vista('vLista'); msg('msgLista', 'Cargando…');
+  try { D = await rpc('fh_inicio'); msg('msgLista', ''); pintarLista(); }
+  catch (e) { if (e.message !== 'SESION') msg('msgLista', e.message, 'error'); }
+}
+function nombreCompleto(p) { return [p.nombre, p.apellidos].filter(Boolean).join(' '); }
+function pintarLista() {
+  const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const l = D.pacientes.filter((p) => !q || (nombreCompleto(p) + ' ' + (p.grupo || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q));
+  $('lista').innerHTML = l.length ? l.map((p) => `<div class="tarjeta pac" data-p="${p.id}"><div class="fila"><b>${esc(nombreCompleto(p))}</b>
+      <span class="sub">${p.ultima_nota ? 'Última nota: ' + fechaEs(p.ultima_nota) : 'Sin notas'}</span></div>
+      <div>${p.grupo ? `<span class="chip">${esc(p.grupo)}</span>` : ''}${p.fecha_nacimiento ? `<span class="chip">${edad(p.fecha_nacimiento)} años</span>` : ''}
+      ${p.proceso_abierto ? '<span class="chip azul">En tratamiento</span>' : ''}
+      ${p.falta_consentimiento ? '<span class="chip rojo">Falta consentimiento</span>' : ''}${p.falta_proteccion ? '<span class="chip rojo">Falta protección de datos</span>' : ''}</div></div>`).join('')
+    : `<p class="vacio">${D.pacientes.length ? 'Nadie con ese nombre.' : 'Todavía no hay pacientes. Pulsa «+ Paciente».'}</p>`;
+}
+$('buscar').addEventListener('input', () => D && pintarLista());
+$('lista').addEventListener('click', (ev) => { const t = ev.target.closest('[data-p]'); if (t) abrirPaciente(Number(t.dataset.p)); });
+$('btnNuevo').addEventListener('click', () => abrirDatos(null));
+$('btnALista').addEventListener('click', () => { P = null; cargarLista(); });
+
+function abrirDatos(p) {
+  const f = $('fPac'); f.reset(); $('dPacTit').textContent = p ? 'Datos del paciente' : 'Nuevo paciente';
+  if (p) ['id', 'nombre', 'apellidos', 'fecha_nacimiento', 'documento', 'telefono', 'email', 'grupo', 'tutor_nombre', 'tutor_documento', 'observaciones'].forEach((k) => (f.elements[k].value = p[k] || ''));
+  else f.elements.id.value = '';
+  $('dPac').showModal();
+}
+$('btnEditarPac').addEventListener('click', () => abrirDatos(P.paciente));
+$('fPac').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+  try { const id = await rpc('fh_guardar_paciente', { p: d }); $('dPac').close(); await abrirPaciente(id); }
+  catch (e) { if (e.message !== 'SESION') alert(e.message); }
+});
+
+async function abrirPaciente(id) {
+  vista('vPac'); msg('msgPac', 'Cargando…');
+  try { P = await rpc('fh_paciente', { p_id: id }); msg('msgPac', ''); pintarPaciente(); }
+  catch (e) { if (e.message !== 'SESION') msg('msgPac', e.message, 'error'); }
+}
+function pintarPaciente() {
+  const p = P.paciente, ed = edad(p.fecha_nacimiento);
+  $('pNombre').textContent = nombreCompleto(p);
+  $('pDatos').innerHTML = [p.fecha_nacimiento ? `${fechaEs(p.fecha_nacimiento)} (${ed} años)` : '', p.documento, p.telefono, p.email, p.grupo].filter(Boolean).map(esc).join(' · ') +
+    (p.tutor_nombre ? `<br>Tutor: ${esc(p.tutor_nombre)}${p.tutor_documento ? ' (' + esc(p.tutor_documento) + ')' : ''}` : (ed != null && ed < 18 ? '<br><span style="color:var(--rojo)">Es menor: pon el padre, madre o tutor en «Editar datos».</span>' : ''));
+  $('pObs').innerHTML = p.observaciones ? `<p style="margin:8px 0 0;background:#fff7e8;border-radius:10px;padding:8px 10px;font-size:14px">⚠️ ${esc(p.observaciones)}</p>` : '';
+  // Procesos
+  $('pProcesos').innerHTML = P.procesos.length ? P.procesos.map((r) => `<div class="tarjeta"><div class="fila"><div><b>${esc(r.motivo)}</b>
+      <div class="sub">Desde el ${fechaEs(r.fecha_inicio)}${r.fecha_alta ? ` · alta el ${fechaEs(r.fecha_alta)} · se conserva hasta el ${fechaEs(r.conservar_hasta)}` : ''}</div></div>
+      ${r.fecha_alta ? '<span class="chip verde">Alta</span>' : `<button class="b" data-alta="${r.id}">Dar el alta</button>`}</div></div>`).join('')
+    : '<p class="vacio" style="padding:10px">Sin procesos. Abre uno con el motivo de consulta.</p>';
+  // Documentos
+  const tiene = (t) => P.documentos.some((d) => d.tipo === t);
+  $('pDocs').innerHTML = (!tiene('consentimiento') || !tiene('proteccion_datos') ? `<p class="sub" style="color:var(--rojo)">Falta: ${[!tiene('consentimiento') && 'consentimiento informado', !tiene('proteccion_datos') && 'protección de datos'].filter(Boolean).join(' y ')}.</p>` : '') +
+    (P.documentos.length ? P.documentos.map((d) => `<div class="tarjeta"><div class="fila"><div><b>${esc(d.titulo)}</b>
+      <div class="sub">${TIPOS_DOC[d.tipo] || d.tipo}${d.firmante ? ' · firmado por ' + esc(d.firmante) : ''}${d.firmado_en ? ' el ' + fechaHora(d.firmado_en) : ''}${d.firma_pantalla ? ' (en pantalla)' : ''} · subido ${fechaHora(d.creado_en)}</div></div>
+      <button class="b" data-doc="${d.id}">Ver</button></div></div>`).join('') : '');
+  // Notas: las correcciones se enseñan pegadas a la nota que corrigen
+  const porId = Object.fromEntries(P.notas.map((n) => [n.id, n])), proc = Object.fromEntries(P.procesos.map((r) => [r.id, r]));
+  $('pNotas').innerHTML = P.notas.length ? P.notas.map((n) => `<div class="nota-h tipo-${n.tipo} ${n.corregida ? 'corregida' : ''} ${n.corrige_a ? 'correccion' : ''}">
+      <div class="cab"><b>${TIPOS_NOTA[n.tipo] || n.tipo}</b><span>${fechaEs(n.fecha)}</span>${n.proceso_id && proc[n.proceso_id] ? `<span>· ${esc(proc[n.proceso_id].motivo)}</span>` : ''}
+        ${n.corrige_a ? `<span class="chip" style="margin:0">Corrige la nota del ${fechaEs((porId[n.corrige_a] || {}).fecha)}</span>` : ''}${n.corregida ? '<span class="chip" style="margin:0">Corregida</span>' : ''}
+        ${n.corregida ? '' : `<button data-corregir="${n.id}">Corregir</button>`}</div>
+      <div class="txt">${esc(n.texto)}</div><div class="sub" style="font-size:12px">Escrita por ${esc(n.autor)} el ${fechaHora(n.creado_en)}</div></div>`).join('')
+    : '<p class="vacio" style="padding:10px">Todavía no hay notas.</p>';
+  $('pAccesos').innerHTML = `<table class="tabla-acc">${P.accesos.map((a) => `<tr><td>${fechaHora(a.cuando)}</td><td>${esc(a.email)}</td><td>${esc(a.accion)}${a.detalle ? ' · ' + esc(a.detalle) : ''}</td></tr>`).join('')}</table>`;
+}
+$('pProcesos').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-alta]'); if (!b) return;
+  if (!confirm('¿Dar el alta de este proceso hoy? Desde el alta, la historia se conserva al menos 5 años.')) return;
+  try { await rpc('fh_proceso', { p: { paciente_id: P.paciente.id, id: Number(b.dataset.alta), fecha_alta: hoyYmd() } }); await abrirPaciente(P.paciente.id); }
+  catch (e) { if (e.message !== 'SESION') alert(e.message); }
+});
+$('btnProceso').addEventListener('click', () => { $('fProc').reset(); $('fProc').elements.fecha_inicio.value = hoyYmd(); $('dProc').showModal(); });
+$('fProc').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target)); d.paciente_id = P.paciente.id;
+  try { await rpc('fh_proceso', { p: d }); $('dProc').close(); await abrirPaciente(P.paciente.id); } catch (e) { if (e.message !== 'SESION') alert(e.message); }
+});
+
+// Notas
+function abrirNota(corrige) {
+  const f = $('fNota'); f.reset(); f.elements.fecha.value = hoyYmd(); f.elements.corrige_a.value = corrige ? corrige.id : '';
+  const abiertos = P.procesos.filter((r) => !r.fecha_alta);
+  f.elements.proceso_id.innerHTML = '<option value="">(sin proceso)</option>' + P.procesos.map((r) => `<option value="${r.id}">${esc(r.motivo)}${r.fecha_alta ? ' (alta)' : ''}</option>`).join('');
+  f.elements.proceso_id.value = corrige ? (corrige.proceso_id || '') : (abiertos[0] ? abiertos[0].id : '');
+  $('dNotaTit').textContent = corrige ? 'Corregir una nota' : 'Añadir nota';
+  $('dNotaSub').textContent = corrige ? `La nota del ${fechaEs(corrige.fecha)} queda tachada y se guarda esta en su lugar. Escribe el texto completo y correcto.` : nombreCompleto(P.paciente);
+  if (corrige) { f.elements.tipo.value = corrige.tipo; f.elements.texto.value = corrige.texto; f.elements.fecha.value = corrige.fecha; }
+  $('dNota').showModal();
+}
+$('btnNota').addEventListener('click', () => abrirNota(null));
+$('pNotas').addEventListener('click', (ev) => { const b = ev.target.closest('[data-corregir]'); if (b) abrirNota(P.notas.find((n) => String(n.id) === b.dataset.corregir)); });
+$('fNota').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target)); d.paciente_id = P.paciente.id;
+  ev.submitter.disabled = true;
+  try { await rpc('fh_nota', { p: d }); $('dNota').close(); await abrirPaciente(P.paciente.id); }
+  catch (e) { if (e.message !== 'SESION') alert(e.message); } finally { ev.submitter.disabled = false; }
+});
+
+// ---------------- Documentos ----------------
+async function sha256(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+async function subirArchivo(nombre, bytes, mime) {
+  const ruta = `${P.paciente.id}/${nombre}`;
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${CUBO}/${ruta}`, { method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': mime, 'x-upsert': 'false' }, body: bytes });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error('No se ha podido subir el archivo: ' + (j.message || j.error || r.status)); }
+  return ruta;
+}
+const nombreArchivo = (base, ext) => `${base}-${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+$('pDocs').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-doc]'); if (!b) return;
+  const ventana = window.open('', '_blank');   // se abre ya para que el navegador no la bloquee
+  try {
+    const ruta = await rpc('fh_ver_documento', { p_id: Number(b.dataset.doc) });
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${CUBO}/${ruta}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await token() }, body: JSON.stringify({ expiresIn: 120 }) });
+    const j = await r.json(); if (!r.ok || !j.signedURL) throw new Error(j.message || 'No se puede abrir');
+    const url = SUPABASE_URL + '/storage/v1' + (j.signedURL.startsWith('/') ? '' : '/') + j.signedURL;
+    if (ventana) ventana.location = url; else location.href = url;
+  } catch (e) { if (ventana) ventana.close(); if (e.message !== 'SESION') alert(e.message); }
+});
+// Subir foto o PDF firmado en papel
+let ARCHIVO = null;
+$('btnSubir').addEventListener('click', () => $('fArchivo').click());
+$('fArchivo').addEventListener('change', () => {
+  ARCHIVO = $('fArchivo').files[0]; $('fArchivo').value = ''; if (!ARCHIVO) return;
+  if (ARCHIVO.size > 15 * 1024 * 1024) { ARCHIVO = null; return alert('El archivo pesa más de 15 MB.'); }
+  const f = $('fSubir'); f.reset(); f.elements.fecha.value = hoyYmd(); $('dSubirArchivo').textContent = ARCHIVO.name; msg('msgSubir', ''); $('dSubir').showModal();
+});
+$('fSubir').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target)); const btn = ev.submitter; btn.disabled = true; msg('msgSubir', 'Subiendo…');
+  try {
+    const bytes = new Uint8Array(await ARCHIVO.arrayBuffer()), ext = (ARCHIVO.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const mime = ARCHIVO.type || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg');
+    const ruta = await subirArchivo(nombreArchivo(d.tipo, ext), bytes, mime);
+    await rpc('fh_documento', { p: { paciente_id: P.paciente.id, tipo: d.tipo, titulo: d.titulo || TIPOS_DOC[d.tipo], ruta, mime, bytes: bytes.length,
+      sha256: await sha256(bytes), firmante: d.firmante, firmado_en: d.fecha ? d.fecha + 'T12:00:00Z' : null, firma_pantalla: false } });
+    $('dSubir').close(); await abrirPaciente(P.paciente.id);
+  } catch (e) { if (e.message !== 'SESION') msg('msgSubir', e.message, 'error'); } finally { btn.disabled = false; }
+});
+
+// ---------------- Textos legales (borradores: los revisa la Federación) ----------------
+const TEXTO_CONSENTIMIENTO = `CONSENTIMIENTO INFORMADO PARA TRATAMIENTO DE FISIOTERAPIA
+
+Paciente: {PACIENTE}
+Fisioterapeuta: {PROFESIONAL} (nº de colegiado {COLEGIADO})
+Lugar: {LUGAR}
+
+1. En qué consiste. La fisioterapia trata lesiones y dolencias del aparato locomotor mediante, entre otras técnicas: valoración y exploración física, terapia manual y masaje, ejercicio terapéutico, estiramientos, vendajes funcionales o neuromusculares, crioterapia y termoterapia, y electroterapia. Antes de aplicar técnicas invasivas (como la punción seca) se pedirá un consentimiento específico.
+
+2. Beneficios. Aliviar el dolor, recuperar la movilidad y la función, y prevenir recaídas para volver a la actividad deportiva.
+
+3. Riesgos y molestias. Son poco frecuentes y en general leves y pasajeros: dolor o rigidez tras la sesión, enrojecimiento, pequeños hematomas, mareo, o irritación de la piel por vendajes o electrodos. Debe informar de cualquier enfermedad, embarazo, marcapasos, alergias, medicación o lesión previa que pueda influir en el tratamiento.
+
+4. Alternativas. Reposo, tratamiento médico o farmacológico, u otras terapias que le indique su médico.
+
+5. Su decisión. La aceptación es voluntaria. Puede pedir más información, preguntar sus dudas y retirar este consentimiento en cualquier momento, sin dar explicaciones y sin que afecte a su atención.
+
+Declaro que he sido informado/a de forma comprensible, que he podido preguntar mis dudas y que acepto el tratamiento de fisioterapia. Si el paciente es menor de edad, firma su padre, madre o tutor legal.`;
+const TEXTO_PROTECCION = `INFORMACIÓN SOBRE PROTECCIÓN DE DATOS (Reglamento (UE) 2016/679 y Ley Orgánica 3/2018)
+
+Responsable: {RESPONSABLE} (CIF {CIF}), {DIRECCION}. Contacto: {EMAIL}. Delegado de protección de datos: {DPD}.
+
+Paciente: {PACIENTE}
+
+Para qué usamos sus datos: prestarle la atención de fisioterapia, elaborar y custodiar su historia clínica, gestionar sus citas y enviarle recordatorios de las citas por correo electrónico.
+
+Por qué podemos hacerlo: la asistencia sanitaria (art. 9.2.h del Reglamento) y la obligación legal de elaborar y conservar la historia clínica (Ley 41/2002, de autonomía del paciente). Los recordatorios de cita, por su relación con la atención que ha solicitado.
+
+Cuánto tiempo: la historia clínica se conserva como mínimo cinco años desde el alta de cada proceso asistencial, y el tiempo que exija la ley.
+
+A quién se comunican: a nadie, salvo obligación legal (por ejemplo, autoridades sanitarias o judiciales) o con su permiso expreso. Solo el fisioterapeuta puede consultar su historia; cada acceso queda registrado. Los datos se guardan con proveedores tecnológicos dentro de la Unión Europea, sujetos a confidencialidad.
+
+Sus derechos: puede acceder a sus datos y a su historia clínica, pedir que se rectifiquen, oponerse, limitar su uso o solicitar su portabilidad, escribiendo a {EMAIL}. La supresión de la historia clínica está limitada por la obligación legal de conservarla. Si cree que sus datos no se tratan bien, puede reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).
+
+Declaro que he recibido y entendido esta información. Si el paciente es menor de edad, firma su padre, madre o tutor legal.`;
+function rellenar(t) {
+  const a = (D && D.ajustes) || {}, yo = (D && D.yo) || {}, p = P ? P.paciente : {};
+  const v = { PACIENTE: nombreCompleto(p) + (p.documento ? ' (' + p.documento + ')' : ''), PROFESIONAL: yo.nombre || '', COLEGIADO: yo.colegiado || '—',
+    RESPONSABLE: a.responsable_nombre || '[RESPONSABLE]', CIF: a.responsable_cif || '[CIF]', DIRECCION: a.responsable_direccion || '[DIRECCIÓN]',
+    EMAIL: a.responsable_email || '[CORREO]', DPD: a.dpd_email || a.responsable_email || '[CORREO DEL DPD]', LUGAR: a.lugar_atencion || '' };
+  return t.replace(/\{([A-Z]+)\}/g, (m, k) => (k in v ? v[k] : m));
+}
+const textoDe = (tipo) => rellenar(tipo === 'consentimiento' ? ((D.ajustes && D.ajustes.texto_consentimiento) || TEXTO_CONSENTIMIENTO) : ((D.ajustes && D.ajustes.texto_proteccion) || TEXTO_PROTECCION));
+
+// ---------------- Firma en pantalla ----------------
+let FIRMA = { tipo: null, trazos: 0 };
+const lienzo = $('lienzo'), ctx = lienzo.getContext('2d');
+function prepararLienzo() {
+  const r = lienzo.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  lienzo.width = Math.round(r.width * k); lienzo.height = Math.round(r.height * k);
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#10204a'; FIRMA.trazos = 0;
+}
+let dibujando = false;
+lienzo.addEventListener('pointerdown', (e) => { dibujando = true; lienzo.setPointerCapture(e.pointerId); const r = lienzo.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo(e.clientX - r.left, e.clientY - r.top); });
+lienzo.addEventListener('pointermove', (e) => { if (!dibujando) return; const r = lienzo.getBoundingClientRect(); ctx.lineTo(e.clientX - r.left, e.clientY - r.top); ctx.stroke(); FIRMA.trazos++; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => lienzo.addEventListener(t, () => (dibujando = false)));
+$('btnBorrarFirma').addEventListener('click', prepararLienzo);
+document.querySelectorAll('[data-firmar]').forEach((b) => b.addEventListener('click', () => {
+  const tipo = b.dataset.firmar, p = P.paciente, menor = (edad(p.fecha_nacimiento) ?? 99) < 18;
+  FIRMA.tipo = tipo; const f = $('fFirma'); f.reset();
+  $('dFirmaTit').textContent = TIPOS_DOC[tipo]; $('dFirmaTexto').textContent = textoDe(tipo);
+  f.elements.firmante.value = menor ? (p.tutor_nombre || '') : nombreCompleto(p);
+  f.elements.firmante_doc.value = menor ? (p.tutor_documento || '') : (p.documento || '');
+  msg('msgFirma', menor && !p.tutor_nombre ? 'Es menor: firma su padre, madre o tutor (escribe su nombre).' : '', menor && !p.tutor_nombre ? 'error' : '');
+  $('dFirma').showModal(); requestAnimationFrame(prepararLienzo);
+}));
+$('fFirma').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const f = ev.target, d = Object.fromEntries(new FormData(f)), btn = ev.submitter;
+  if (FIRMA.trazos < 8) return msg('msgFirma', 'Falta la firma.', 'error');
+  btn.disabled = true; msg('msgFirma', 'Guardando…');
+  try {
+    const ahora = new Date(), yo = D.yo || {};
+    const jpg = Uint8Array.from(atob(lienzo.toDataURL('image/jpeg', 0.9).split(',')[1]), (c) => c.charCodeAt(0));
+    const pie = [`Firmado en pantalla por ${d.firmante}${d.firmante_doc ? ' (' + d.firmante_doc + ')' : ''} el ${ahora.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })} (hora de Madrid).`,
+      `Paciente: ${nombreCompleto(P.paciente)}. Profesional: ${yo.nombre || ''}${yo.colegiado ? ', nº de colegiado ' + yo.colegiado : ''}.`,
+      'La huella SHA-256 de este PDF se guarda en la historia clínica para comprobar que no ha cambiado.'];
+    const pdf = hacerPdf(TIPOS_DOC[FIRMA.tipo], textoDe(FIRMA.tipo), { jpg, ancho: lienzo.width, alto: lienzo.height }, pie);
+    const ruta = await subirArchivo(nombreArchivo(FIRMA.tipo, 'pdf'), pdf, 'application/pdf');
+    await rpc('fh_documento', { p: { paciente_id: P.paciente.id, tipo: FIRMA.tipo, titulo: TIPOS_DOC[FIRMA.tipo] + ' (firmado ' + ahora.toLocaleDateString('es-ES') + ')',
+      ruta, mime: 'application/pdf', bytes: pdf.length, sha256: await sha256(pdf), firmante: d.firmante + (d.firmante_doc ? ' (' + d.firmante_doc + ')' : ''),
+      firmado_en: ahora.toISOString(), firma_pantalla: true } });
+    $('dFirma').close(); await abrirPaciente(P.paciente.id);
+  } catch (e) { if (e.message !== 'SESION') msg('msgFirma', e.message, 'error'); } finally { btn.disabled = false; }
+});
+
+// PDF sencillo (A4, Helvetica) con el texto, la firma (JPEG) y el pie. Sin librerías de fuera.
+function hacerPdf(titulo, texto, firma, pie) {
+  const W = 595.28, H = 841.89, M = 56, ANCHO = W - 2 * M;
+  const win = (s) => { const t = []; const extra = { '€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, 'ˆ': 136, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '˜': 152, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159 };
+    for (const ch of s) { const c = ch.codePointAt(0); t.push(extra[ch] || (c < 256 ? c : 63)); } return t; };
+  const ancho = (s, tam) => s.length * tam * 0.53;   // aproximado (Helvetica)
+  const partir = (linea, tam) => { const out = []; let act = ''; for (const p of linea.split(' ')) { const prueba = act ? act + ' ' + p : p; if (ancho(prueba, tam) > ANCHO && act) { out.push(act); act = p; } else act = prueba; } out.push(act); return out; };
+  const paginas = [[]]; let y = H - M;
+  const linea = (txt, tam, negrita) => { if (y < M + tam) { paginas.push([]); y = H - M; } paginas[paginas.length - 1].push({ txt, tam, negrita, y }); y -= tam * 1.35; };
+  linea(titulo, 15, true); y -= 6;
+  texto.split('\n').forEach((par) => { if (!par.trim()) { y -= 6; return; } partir(par, 10).forEach((l) => linea(l, 10, /^[A-ZÁÉÍÓÚÑ0-9 .,()/]+$/.test(par) && par.length < 90)); });
+  // Firma
+  const fw = 220, fh = Math.round(fw * firma.alto / firma.ancho);
+  if (y - fh - 70 < M) { paginas.push([]); y = H - M; }
+  y -= 14; linea('Firma:', 10, true);
+  const firmaY = y - fh + 6; paginas[paginas.length - 1].push({ img: true, x: M, y: firmaY, w: fw, h: fh }); y = firmaY - 14;
+  pie.forEach((p) => partir(p, 8.5).forEach((l) => linea(l, 8.5, false)));
+  // Construcción del archivo
+  const objs = []; const add = (contenido) => { objs.push(contenido); return objs.length; };
+  const enc = new TextEncoder(); const cat = add(null), pags = add(null), f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),
+    f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const img = add({ dict: `<< /Type /XObject /Subtype /Image /Width ${firma.ancho} /Height ${firma.alto} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${firma.jpg.length} >>`, datos: firma.jpg });
+  const kids = [];
+  paginas.forEach((pg, i) => {
+    let s = '';
+    pg.forEach((e) => {
+      if (e.img) { s += `q ${e.w} 0 0 ${e.h} ${e.x} ${e.y.toFixed(1)} cm /Im1 Do Q\n`; return; }
+      const b = win(e.txt).map((c) => (c === 40 || c === 41 || c === 92) ? '\\' + String.fromCharCode(c) : (c < 32 || c > 126) ? '\\' + c.toString(8).padStart(3, '0') : String.fromCharCode(c)).join('');
+      s += `BT /${e.negrita ? 'F2' : 'F1'} ${e.tam} Tf ${M} ${e.y.toFixed(1)} Td (${b}) Tj ET\n`;
+    });
+    s += `BT /F1 8 Tf ${W - M - 40} 30 Td (${i + 1} / ${paginas.length}) Tj ET\n`;
+    const c = add({ dict: `<< /Length ${s.length} >>`, datos: enc.encode(s) });
+    kids.push(add(`<< /Type /Page /Parent ${pags} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /XObject << /Im1 ${img} 0 R >> >> /Contents ${c} 0 R >>`));
+  });
+  objs[cat - 1] = `<< /Type /Catalog /Pages ${pags} 0 R >>`;
+  objs[pags - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const partes = [enc.encode('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')]; let pos = partes[0].length; const offs = [];
+  objs.forEach((o, i) => {
+    offs.push(pos);
+    const trozos = typeof o === 'string' ? [enc.encode(`${i + 1} 0 obj\n${o}\nendobj\n`)]
+      : [enc.encode(`${i + 1} 0 obj\n${o.dict}\nstream\n`), o.datos, enc.encode('\nendstream\nendobj\n')];
+    trozos.forEach((t) => { partes.push(t); pos += t.length; });
+  });
+  const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
+    `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R /Info << /Producer (CEPA) /Title (${titulo.replace(/[()\\]/g, '')}) >> >>\nstartxref\n${pos}\n%%EOF\n`;
+  partes.push(enc.encode(xref));
+  const total = new Uint8Array(partes.reduce((s, p) => s + p.length, 0)); let k = 0; partes.forEach((p) => { total.set(p, k); k += p.length; });
+  return total;
+}
+
+// ---------------- Imprimir la historia (copia para el paciente) ----------------
+$('btnImprimir').addEventListener('click', async () => {
+  const w = window.open('', '_blank'); if (!w) return alert('El navegador ha bloqueado la ventana. Permite ventanas emergentes para esta página.');
+  try { await rpc('fh_registrar', { p_paciente: P.paciente.id, p_accion: 'imprimir historia' }); } catch (e) { w.close(); return; }
+  const p = P.paciente, proc = Object.fromEntries(P.procesos.map((r) => [r.id, r]));
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Historia clínica · ${esc(nombreCompleto(p))}</title>
+    <style>body{font:12pt/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18pt;margin:0}h2{font-size:12pt;border-bottom:1px solid #999;margin-top:18px}
+    .n{margin:0 0 10px;page-break-inside:avoid}.c{font-size:10pt;color:#555}.t{white-space:pre-wrap}.x{text-decoration:line-through;color:#777}</style></head><body>
+    <h1>Historia clínica de fisioterapia</h1><p class="c">${esc((D.ajustes || {}).responsable_nombre || '')} · Fisioterapeuta: ${esc((D.yo || {}).nombre || '')}${(D.yo || {}).colegiado ? ' (nº ' + esc(D.yo.colegiado) + ')' : ''} · Impresa el ${new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</p>
+    <h2>Paciente</h2><p>${esc(nombreCompleto(p))}${p.documento ? ' · ' + esc(p.documento) : ''}${p.fecha_nacimiento ? ' · nacimiento: ' + fechaEs(p.fecha_nacimiento) : ''}${p.tutor_nombre ? '<br>Tutor: ' + esc(p.tutor_nombre) : ''}${p.observaciones ? '<br>Observaciones: ' + esc(p.observaciones) : ''}</p>
+    <h2>Procesos</h2>${P.procesos.map((r) => `<p>${esc(r.motivo)} · desde el ${fechaEs(r.fecha_inicio)}${r.fecha_alta ? ' · alta el ' + fechaEs(r.fecha_alta) : ' · en curso'}</p>`).join('') || '<p>—</p>'}
+    <h2>Notas</h2>${[...P.notas].reverse().map((n) => `<div class="n"><div class="c"><b>${TIPOS_NOTA[n.tipo]}</b> · ${fechaEs(n.fecha)}${n.proceso_id && proc[n.proceso_id] ? ' · ' + esc(proc[n.proceso_id].motivo) : ''}${n.corregida ? ' · corregida después' : ''}${n.corrige_a ? ' · corrige una nota anterior' : ''} · ${esc(n.autor)}</div><div class="t ${n.corregida ? 'x' : ''}">${esc(n.texto)}</div></div>`).join('') || '<p>—</p>'}
+    <h2>Documentos</h2>${P.documentos.map((d) => `<p>${esc(d.titulo)} · ${TIPOS_DOC[d.tipo]}${d.firmante ? ' · ' + esc(d.firmante) : ''}${d.firmado_en ? ' · ' + fechaHora(d.firmado_en) : ''}</p>`).join('') || '<p>—</p>'}
+    <script>window.onload = () => window.print();<\/script></body></html>`);
+  w.document.close();
+});
+
+// ---------------- Ajustes ----------------
+$('btnAjustes').addEventListener('click', () => {
+  const f = $('fAjustes'), a = D.ajustes || {};
+  ['responsable_nombre', 'responsable_cif', 'responsable_direccion', 'responsable_email', 'dpd_email', 'lugar_atencion'].forEach((k) => (f.elements[k].value = a[k] || ''));
+  f.elements.colegiado.value = (D.yo || {}).colegiado || '';
+  f.elements.texto_consentimiento.value = a.texto_consentimiento || TEXTO_CONSENTIMIENTO;
+  f.elements.texto_proteccion.value = a.texto_proteccion || TEXTO_PROTECCION;
+  $('dAjustes').showModal();
+});
+$('fAjustes').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value !== 'guardar') return;
+  ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+  try { await rpc('fh_guardar_ajustes', { p: d }); $('dAjustes').close(); await cargarLista(); } catch (e) { if (e.message !== 'SESION') alert(e.message); }
+});
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
+</body>
+</html>

@@ -16,7 +16,7 @@
   body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header { background: #fff; border-bottom: 1px solid var(--linea); padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
   header a { color: var(--azul); text-decoration: none; font-weight: 600; font-size: 15px; }
-  header b { flex: 1; text-align: center; font-size: 17px; margin-right: 52px; }
+  header b { flex: 1; text-align: center; font-size: 17px; }
   main { max-width: 560px; margin: 0 auto; padding: 16px 16px 60px; }
   .seg { display: grid; grid-template-columns: 1fr 1fr; background: #e7e1d5; border-radius: 12px; padding: 3px; margin-bottom: 14px; }
   .seg button { border: 0; background: none; font: inherit; font-weight: 600; padding: 9px; border-radius: 10px; color: var(--suave); }
@@ -98,7 +98,7 @@
 </style>
 </head>
 <body>
-<header><a href="index.html">‹ CEPA</a><b>Fisioterapia</b></header>
+<header><a href="index.html">‹ CEPA</a><b>Fisioterapia</b><a href="fisio-historias.html" style="white-space:nowrap">🔒 Historias</a></header>
 <main>
   <div class="semana"><button id="ant" aria-label="Semana anterior">‹</button><b id="tSemana">…</b><button id="sig" aria-label="Semana siguiente">›</button><button id="hoy">Hoy</button></div>
   <div class="cifras" id="cifras"></div>
