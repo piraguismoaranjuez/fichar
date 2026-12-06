@@ -322,17 +322,17 @@
 </div></div>
 
 <div class="modal oculto" id="modalFuera"><div class="sheet">
-  <h2>Estás fuera de tu turno</h2>
+  <h2 id="fueraTitulo">Fichado ✓ · fuera de tu turno</h2>
   <p id="fueraTexto" style="margin:0 0 6px;line-height:1.45"></p>
-  <label>¿Por qué fichas ahora? (obligatorio)</label>
+  <label id="fueraEtq">¿Quieres decir por qué? (opcional)</label>
   <div class="motivosRap" id="motivosRap">
     <button type="button">Planificación de entrenamientos</button><button type="button">Competición o viaje</button>
     <button type="button">Me quedo a terminar la sesión</button><button type="button">Cubro a un compañero</button><button type="button">Me lo ha pedido el club</button>
   </div>
   <textarea id="fueraMotivo" rows="3" maxlength="500" placeholder="Ej.: me quedo a terminar la clase, cubro a un compañero, me lo ha pedido el club…"></textarea>
   <div class="msg" id="msgFuera"></div>
-  <div class="acciones"><button class="bAzul" id="btnFuera">Fichar con este motivo</button><button class="bLinea" style="margin:0" id="btnFueraCancelar">No fichar</button></div>
-  <p class="nota">Se guarda la hora real a la que fichas. El club verá el motivo.</p>
+  <div class="acciones"><button class="bAzul" id="btnFuera">Guardar motivo</button><button class="bLinea" style="margin:0" id="btnFueraCancelar">Ahora no</button></div>
+  <p class="nota" id="fueraNota">Tu fichaje ya está guardado con la hora real. El motivo ayuda al club a entender las horas extra.</p>
 </div></div>
 
 <!-- Hoja para añadir o corregir fichajes -->
@@ -515,17 +515,30 @@ function ubicacion() {
       () => ok(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
   });
 }
-// Si ficha la entrada o la salida fuera de su turno, se le pide el motivo (el fichaje no se impide)
-function pedirMotivo(tipo, turnos) {
+// v26: el fichaje se guarda siempre al momento. Si queda fuera de turno (solo jornada fija),
+// se ofrece añadir un motivo, que es opcional. modo 'despues' (nuevo) o 'antes' (SQL antiguo sin el 49).
+function pedirMotivo(tipo, turnos, modo, guardar) {
   return new Promise((ok) => {
+    const antes = modo === 'antes';
+    $('fueraTitulo').textContent = antes ? 'Estás fuera de tu turno' : 'Fichado ✓ · fuera de tu turno';
     $('fueraTexto').textContent = (turnos ? `Tu turno de hoy es ${turnos}.` : 'Hoy no tienes turno.') +
-      ` Puedes fichar la ${tipo === 'salida' ? 'salida' : 'entrada'} igualmente, pero tienes que explicar el motivo.`;
+      (antes ? ` Puedes fichar la ${tipo === 'salida' ? 'salida' : 'entrada'} igualmente, pero tienes que explicar el motivo.` : ' No pasa nada: si quieres, dinos por qué.');
+    $('fueraEtq').textContent = antes ? '¿Por qué fichas ahora? (obligatorio)' : '¿Quieres decir por qué? (opcional)';
+    $('btnFuera').textContent = antes ? 'Fichar con este motivo' : 'Guardar motivo';
+    $('btnFueraCancelar').textContent = antes ? 'No fichar' : 'Ahora no';
+    $('fueraNota').textContent = antes ? 'Se guarda la hora real a la que fichas. El club verá el motivo.' : 'Tu fichaje ya está guardado con la hora real. El motivo ayuda al club a entender las horas extra.';
     $('fueraMotivo').value = ''; $('msgFuera').textContent = ''; $('msgFuera').className = 'msg';
-    $('modalFuera').classList.remove('oculto'); setTimeout(() => $('fueraMotivo').focus(), 50);
+    $('modalFuera').classList.remove('oculto');
     const cerrar = (v) => { $('modalFuera').classList.add('oculto'); $('btnFuera').onclick = $('btnFueraCancelar').onclick = null; ok(v); };
-    $('btnFuera').onclick = () => {
+    $('btnFuera').onclick = async () => {
       const m = $('fueraMotivo').value.trim();
-      if (m.length < 5) { $('msgFuera').className = 'msg error'; $('msgFuera').textContent = 'Escribe el motivo (al menos 5 letras).'; return; }
+      const min = antes ? 5 : 3;
+      if (m.length < min) { $('msgFuera').className = 'msg error'; $('msgFuera').textContent = `Escribe el motivo (al menos ${min} letras) o toca uno de los botones.`; return; }
+      if (guardar) {
+        $('btnFuera').disabled = true;
+        try { await guardar(m); } catch (e) { $('msgFuera').className = 'msg error'; $('msgFuera').textContent = e.message; $('btnFuera').disabled = false; return; }
+        $('btnFuera').disabled = false;
+      }
       cerrar(m);
     };
     $('btnFueraCancelar').onclick = () => cerrar(null);
@@ -542,9 +555,9 @@ async function fichar(tipo) {
       p_lat: ub ? ub.lat : null, p_lon: ub ? ub.lon : null, p_precision: ub ? ub.precision : null };
     let r = await rpc('fichar_sesion', datos);
     if (!r.ok && r.error === 'SESION') return entrar();
-    if (!r.ok && r.fuera_turno) {
+    if (!r.ok && r.fuera_turno) {   // solo si Supabase aún no tiene el SQL 49
       $('avisoF').textContent = '';
-      const motivo = await pedirMotivo(tipo, r.turnos);
+      const motivo = await pedirMotivo(tipo, r.turnos, 'antes');
       if (!motivo) throw Object.assign(new Error('No has fichado.'), { cancelado: true });
       $('avisoF').textContent = 'Registrando…';
       r = await rpc('fichar_sesion', Object.assign({ p_motivo: motivo }, datos));
@@ -552,6 +565,14 @@ async function fichar(tipo) {
     if (!r.ok) throw new Error(r.error);
     $('avisoF').textContent = ub ? '' : 'Registrado sin ubicación: revisa el permiso de ubicación del navegador.';
     toast({ entrada: 'Entrada', inicio_pausa: 'Pausa', fin_pausa: 'Vuelta de la pausa', salida: 'Salida' }[tipo] + ' registrada a las ' + fmtHora(r.momento));
+    if (r.fuera_turno && r.id) {   // SQL 49: ya está fichado; el motivo es opcional
+      const id = r.id;
+      pedirMotivo(tipo, r.turnos, 'despues', async (m) => {
+        const x = await rpc('motivo_fuera_turno_sesion', { p_sesion: SESION, p_fichaje: id, p_motivo: m });
+        if (!x.ok) throw new Error(x.error === 'SESION' ? 'Vuelve a entrar en la app.' : x.error);
+        toast('Motivo guardado');
+      });
+    }
   } catch (e) { $('avisoF').textContent = e.cancelado ? e.message : e.message + '. No se ha registrado: vuelve a intentarlo.'; }
   await cargarHoy().catch(() => {});
   document.querySelectorAll('[data-fichar], #bFichar').forEach((b) => (b.disabled = false));
