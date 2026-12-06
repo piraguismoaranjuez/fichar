@@ -344,7 +344,9 @@
     <h3 id="cfTitulo" style="font-size:17px;margin:12px 0 0"></h3>
     <div class="fila2" id="cfCampos"><div id="cfCajaTipo"><label>Tipo</label><select id="cfTipo">
       <option value="entrada">Entrada</option><option value="inicio_pausa">Inicio de pausa</option><option value="fin_pausa">Fin de pausa</option><option value="salida">Salida</option></select></div>
-      <div><label>Hora</label><input type="time" id="cfHora"></div></div>
+      <div><label id="cfEtqHora">Hora</label><input type="time" id="cfHora"></div></div>
+    <div id="cfCajaSalida" class="oculto"><label>Hora de salida (si ya la sabes)</label><input type="time" id="cfHoraSal">
+      <p class="nota" style="margin:6px 0 0">Así se guarda la jornada completa de una vez. Si la dejas vacía, solo se añade la entrada.</p></div>
     <label id="cfCajaClub" style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--tinta)">
       <input type="checkbox" id="cfClub" style="width:22px;height:22px;flex:none"> Ubicación: Club Escuela de Piragüismo Aranjuez</label>
     <label>Motivo (obligatorio)</label>
@@ -832,11 +834,18 @@ function abrirFormCf(accion, f) {
   $('cfClub').checked = accion === 'anadir' || !!(f && f.ubicacion === 'Club Escuela de Piragüismo Aranjuez'); $('cfCajaTipo').classList.toggle('oculto', accion !== 'anadir');
   if (accion === 'anadir') { const ult = (CF.holded ? CF.holdedLista : CF.lista.filter((x) => x.vigente)).slice().sort((a, b) => a.hora.localeCompare(b.hora)).pop();
     $('cfTipo').value = !ult || ult.tipo === 'salida' ? 'entrada' : ult.tipo === 'inicio_pausa' ? 'fin_pausa' : 'salida'; $('cfHora').value = ''; }
+  $('cfHoraSal').value = ''; verSalidaCf();
   if (accion === 'cambiar') $('cfHora').value = f.hora;
   $('cfMotivo').value = ''; $('msgCf').textContent = ''; $('msgCf').className = 'msg';
   $('btnCfGuardar').textContent = accion === 'quitar' ? 'Quitar fichaje' : 'Guardar';
   $('cfForm').classList.remove('oculto'); $('cfAcciones').classList.add('oculto');
 }
+// Al añadir una entrada, se puede poner también la salida
+function verSalidaCf() {
+  const si = CF.accion === 'anadir' && $('cfTipo').value === 'entrada';
+  $('cfCajaSalida').classList.toggle('oculto', !si); $('cfEtqHora').textContent = si ? 'Hora de entrada' : 'Hora';
+}
+$('cfTipo').addEventListener('change', verSalidaCf);
 function cerrarFormCf() { $('cfForm').classList.add('oculto'); $('cfAcciones').classList.remove('oculto'); CF.accion = null; CF.f = null; }
 $('cfFecha').addEventListener('change', cargarDiaCf);
 $('cfLista').addEventListener('click', (ev) => { const b = ev.target.closest('[data-cf]'); if (!b) return;
@@ -853,8 +862,11 @@ $('btnCfGuardar').addEventListener('click', async () => {
   if (CF.accion !== 'quitar' && !$('cfHora').value) { msg.textContent = 'Indica la hora.'; msg.className = 'msg error'; return; }
   $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
   try {
-    const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, accion: CF.accion, id: CF.f ? CF.f.id : null,
-      tipo: $('cfTipo').value, hora: $('cfHora').value, motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
+    // Ojo: «accion» es el nombre de la petición (fichajes); el tipo de cambio va en «cambio»
+    const conSalida = CF.accion === 'anadir' && $('cfTipo').value === 'entrada' && $('cfHoraSal').value;
+    if (conSalida && $('cfHoraSal').value <= $('cfHora').value) throw new Error('La salida tiene que ser después de la entrada.');
+    const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, cambio: CF.accion, id: CF.f ? CF.f.id : null,
+      tipo: $('cfTipo').value, hora: $('cfHora').value, horaSalida: conSalida ? $('cfHoraSal').value : '', motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
     cerrarFormCf(); pintarDiaCf(r); toast('Corrección guardada');
     cargarResumen().catch(() => {}); cargarHoy().catch(() => {});
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
