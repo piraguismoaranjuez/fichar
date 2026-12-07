@@ -135,6 +135,50 @@
   .chip.verde { background: #def3e8; color: #1c7a4c; } .chip.ambar { background: #fbefcf; color: #8a6510; } .chip.rojo { background: #f8dcd8; color: var(--rojo); }
   .bChico { border: 1px solid var(--linea); background: #fff; border-radius: 10px; padding: 7px 12px; font-size: 14px; color: var(--azul); font-weight: 600; }
   a.bChico { text-decoration: none; display: inline-block; background: var(--azul); color: #fff; border-color: var(--azul); }
+  .calBarra { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 0 10px; }
+  .calModo { display: inline-flex; background: var(--gris); border-radius: 12px; padding: 3px; }
+  .calModo button { border: 0; background: transparent; font: inherit; font-size: 15px; padding: 8px 16px; border-radius: 9px; color: var(--suave); font-weight: 600; min-height: 38px; }
+  .calModo button.activo { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20,30,50,.12); }
+  .calNav { display: flex; gap: 6px; align-items: center; }
+  .calFlecha, .calHoy { border: 1px solid var(--linea); background: #fff; border-radius: 10px; min-width: 40px; height: 40px; font-size: 20px; color: var(--azul); }
+  .calHoy { font-size: 14px; font-weight: 600; padding: 0 12px; }
+  .calTitulo { font-size: 20px; font-weight: 600; margin: 4px 0 8px; }
+  .calTotal { background: var(--gris); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .calTotal .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .calTotal b { font-size: 22px; } .calTotal .sub { color: var(--suave); font-size: 13.5px; }
+  .calTotal .barra2 { height: 8px; background: #fff; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+  .calTotal .barra2 i { display: block; height: 100%; background: var(--azul); border-radius: 99px; }
+  .semDia { display: grid; grid-template-columns: 54px minmax(0,1fr) auto; gap: 10px; align-items: start; padding: 11px 2px; border-bottom: 1px solid var(--linea); cursor: pointer; }
+  .semDia:last-child { border-bottom: 0; }
+  .semDia .num { text-align: center; line-height: 1.1; color: var(--suave); font-size: 12.5px; text-transform: uppercase; }
+  .semDia .num b { display: block; font-size: 22px; color: var(--tinta); font-weight: 600; text-transform: none; }
+  .semDia.hoy .num b { color: #fff; background: var(--azul); border-radius: 50%; width: 36px; height: 36px; line-height: 36px; margin: 2px auto 0; font-size: 18px; }
+  .semDia.festivo { background: #fdf3f2; }
+  .evs { display: flex; flex-direction: column; gap: 4px; }
+  .ev { font-size: 13.5px; border-left: 3px solid var(--azul); background: #eef2fc; border-radius: 6px; padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev.fest { border-color: var(--rojo); background: #fbe3e0; color: #8b2418; }
+  .ev.aus { border-color: var(--verde); background: #e3f3ea; color: #1c6a43; }
+  .ev.pend { border-style: dashed; }
+  .ev.nada { border: 0; background: none; color: var(--suave); padding-left: 0; }
+  .semDia .hh { text-align: right; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .semDia .hh span { display: block; font-size: 12px; color: var(--suave); font-weight: 400; }
+  .mesRej { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); border-top: 1px solid var(--linea); border-left: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+  .mesRej .cab { font-size: 11.5px; color: var(--suave); text-align: center; padding: 6px 0; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); background: #fafbfc; text-transform: uppercase; }
+  .mesRej .c { min-height: 76px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding: 3px 3px 4px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; background: #fff; }
+  .mesRej .c.fuera { background: #fafbfc; } .mesRej .c.fuera .d { color: #b6bcc6; }
+  .mesRej .c.festivo { background: #fdf0ee; }
+  .mesRej .c.sel { box-shadow: inset 0 0 0 2px var(--azul); }
+  .mesRej .d { font-size: 12.5px; font-weight: 600; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; }
+  .mesRej .c.hoy .d { background: var(--azul); color: #fff; }
+  .mesRej .t { font-size: 10.5px; line-height: 1.3; border-radius: 4px; padding: 0 3px; background: #e8edfb; color: #23408f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 2px solid var(--azul); }
+  .mesRej .t.fest { background: #fbe3e0; color: #8b2418; border-color: var(--rojo); }
+  .mesRej .t.aus { background: #e3f3ea; color: #1c6a43; border-color: var(--verde); }
+  .mesRej .h { margin-top: auto; font-size: 11px; font-weight: 700; color: var(--tinta); text-align: right; }
+  .mesRej .h.abierta { color: var(--rojo); }
+  .calLeyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--suave); margin: 10px 0 4px; }
+  .calLeyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border-left: 3px solid; vertical-align: -1px; margin-right: 5px; }
+  .calLeyenda b { color: var(--tinta); }
+  #calDetalle:not(:empty) { margin-top: 12px; }
   .resSemana { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
   .resSemana div { background: var(--fondo); border-radius: 16px; padding: 14px 16px; }
   .resSemana b { display: block; font-size: 24px; font-weight: 600; }
@@ -231,14 +275,20 @@
   <div class="cabBlanca"><button class="volver" data-ir="inicio" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1>Control horario</h1></div>
   <div class="pag">
     <button type="button" class="bAzul" id="btnCorregirF" style="width:100%;margin:0 0 16px">✎ Añadir o corregir fichajes</button>
-    <div class="resSemana">
-      <div><b id="hSemana">–</b><span>esta semana</span></div>
-      <div><b id="hContrato">–</b><span>de contrato a la semana</span></div>
+    <div class="calBarra">
+      <div class="calModo" role="tablist"><button type="button" data-cmodo="semana" class="activo">Semana</button><button type="button" data-cmodo="mes">Mes</button></div>
+      <div class="calNav"><button type="button" class="calFlecha" data-cmover="-1" aria-label="Anterior">‹</button>
+        <button type="button" class="calHoy" id="calHoy">Hoy</button>
+        <button type="button" class="calFlecha" data-cmover="1" aria-label="Siguiente">›</button></div>
     </div>
+    <div class="calTitulo" id="calTitulo">–</div>
+    <div class="calTotal" id="calTotal"></div>
+    <div id="calCuerpo"><p class="vacio" style="color:var(--suave)">Cargando…</p></div>
+    <div id="calDetalle"></div>
+    <div class="calLeyenda"><span><i style="background:#e8edfb;border-color:var(--azul)"></i>Turno</span><span><i style="background:#fbe3e0;border-color:var(--rojo)"></i>Festivo</span>
+      <span><i style="background:#e3f3ea;border-color:var(--verde)"></i>Ausencia</span><span><b>2,5 h</b> fichadas</span></div>
     <div id="cajaJornada" class="oculto"></div>
-    <div id="cajaTurnos" class="oculto"><div class="etq">Mis próximos turnos</div><ul class="lista" id="listaTurnosMZ"></ul></div>
-    <div class="etq">Últimas jornadas</div>
-    <ul class="lista" id="listaJornadas"></ul>
+    <div class="oculto"><b id="hSemana"></b><b id="hContrato"></b><div id="cajaTurnos"></div><ul id="listaTurnosMZ"></ul><ul id="listaJornadas"></ul></div>
     <p class="nota">La hora de cada fichaje la registra el servidor. Al fichar se guarda tu ubicación en ese momento,
       solo para acreditar dónde se registró la jornada; no se te localiza en ningún otro momento.
       Si te olvidaste de fichar o hay un error, toca el día (o el botón «Añadir o corregir fichajes» de arriba) y corrígelo con el motivo:
@@ -625,6 +675,7 @@ function pintarTodo() {
   const semana = d.jornadas.filter((j) => j.dia >= lunes).reduce((t, j) => t + j.horas, 0);
   $('hSemana').textContent = hm(semana); $('hContrato').textContent = d.horasContrato ? d.horasContrato + ' h' : '–';
   pintarJornada(d, semana);
+  if (location.hash === '#control') pintarCal(true);
   $('listaJornadas').innerHTML = d.jornadas.length ? d.jornadas.map((j) => `<li data-dia="${esc(j.dia)}" style="cursor:pointer"><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
       <span class="sub">${esc(j.entrada)} – ${esc(j.salida || '…')}${j.pausa ? ' · pausa ' + hm(j.pausa) : ''}</span></span>
       <span class="dcha">${j.abierta ? (j.dia === hoyYmd() ? '<span class="chip ambar">En curso</span>' : '<span class="chip rojo">Sin cerrar</span>') : hm(j.horas)}</span></li>`).join('')
@@ -925,6 +976,120 @@ $('btnEgGuardar').addEventListener('click', async () => {
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
   finally { $('btnEgGuardar').disabled = false; }
 });
+
+// ---------- Control horario: semana (por defecto) o mes tipo calendario (SQL 50) ----------
+const CAL = { modo: 'semana', ref: null, sel: null, cache: {}, pidiendo: null };
+const sumaDias = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const hDec = (h) => (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h';
+const DIAS_C = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+function rangoCal() {
+  const ref = CAL.ref || hoyYmd();
+  if (CAL.modo === 'semana') { const l = lunesDe(ref); return { desde: l, hasta: sumaDias(l, 6), d1: l, d2: sumaDias(l, 6) }; }
+  const p = ref.slice(0, 8) + '01', u = sumaDias(sumaDias(p, 32).slice(0, 8) + '01', -1);
+  const l = lunesDe(p), fin = sumaDias(lunesDe(u), 6);
+  return { desde: l, hasta: fin, d1: p, d2: u };
+}
+// Sin el SQL 50: lo que ya trae el resumen (jornadas y próximos turnos), sin festivos ni horas que tocan
+function diasBasicos(r) {
+  const d = DATOS || { jornadas: [], turnos: [], ausencias: [] }, out = [];
+  for (let f = r.desde; f <= r.hasta; f = sumaDias(f, 1)) {
+    const j = d.jornadas.find((x) => x.dia === f);
+    out.push({ fecha: f, festivo: null, previstas: null, horas: j ? j.horas : 0, entrada: j ? j.entrada : null, salida: j ? j.salida : null, abierta: j ? j.abierta : false,
+      turnos: d.turnos.filter((t) => t.fecha === f).map((t) => ({ inicio: t.inicio, fin: t.fin, nombre: t.nombre, color: t.color, horas: t.horas })),
+      ausencias: d.ausencias.filter((a) => a.desde <= f && a.hasta >= f && ['aprobada', 'pendiente'].includes(a.estado)).map((a) => ({ tipoTexto: a.tipoTexto, color: a.color, horas: a.horas, estado: a.estado, hora_desde: a.hora_desde, hora_hasta: a.hora_hasta })) });
+  }
+  return { basico: true, dias: out };
+}
+async function datosCal(r, forzar) {
+  const k = r.desde + '|' + r.hasta;
+  if (!forzar && CAL.cache[k]) return CAL.cache[k];
+  let j;
+  try { j = await rpc('mizona_calendario', { p_sesion: SESION, p_desde: r.desde, p_hasta: r.hasta }); }
+  catch (e) { if (e.status === 404) return diasBasicos(r); throw e; }
+  if (!j.ok) { if (j.error === 'SESION') return entrar(); throw new Error(j.error); }
+  return (CAL.cache[k] = j);
+}
+async function pintarCal(forzar) {
+  if (forzar) CAL.cache = {};
+  const r = rangoCal(), yo = Symbol();
+  CAL.pidiendo = yo;
+  const tit = CAL.modo === 'semana'
+    ? (() => { const a = new Date(r.d1 + 'T12:00:00Z'), b = new Date(r.d2 + 'T12:00:00Z'), o = { day: 'numeric', month: 'short', timeZone: 'UTC' };
+        return a.toLocaleDateString('es-ES', o) + ' – ' + b.toLocaleDateString('es-ES', o); })()
+    : new Date(r.d1 + 'T12:00:00Z').toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  $('calTitulo').textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
+  document.querySelectorAll('[data-cmodo]').forEach((b) => b.classList.toggle('activo', b.dataset.cmodo === CAL.modo));
+  let d;
+  try { d = await datosCal(r, forzar); } catch (e) { $('calCuerpo').innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  if (CAL.pidiendo !== yo) return;
+  pintarTotal(d, r);
+  $('calCuerpo').innerHTML = CAL.modo === 'semana' ? d.dias.map(filaDia).join('') : rejillaMes(d, r);
+  $('calDetalle').innerHTML = CAL.modo === 'mes' && CAL.sel && CAL.sel >= r.d1 && CAL.sel <= r.d2 ? filaDia(d.dias.find((x) => x.fecha === CAL.sel)) : '';
+}
+function pintarTotal(d, r) {
+  const hoy = hoyYmd(), dentro = d.dias.filter((x) => x.fecha >= r.d1 && x.fecha <= r.d2);
+  const hechas = dentro.reduce((t, x) => t + Number(x.horas || 0), 0);
+  const nombre = CAL.modo === 'semana' ? 'esta semana' : 'este mes';
+  if (d.basico) {
+    $('calTotal').innerHTML = `<div class="fila"><span>Fichadas ${nombre}</span><b>${hDec(hechas)}</b></div><div class="sub">Contrato: ${DATOS ? DATOS.horasContrato : '–'} h a la semana. Para ver festivos y las horas que te tocan, el club tiene que instalar la última actualización.</div>`;
+    return;
+  }
+  const toca = dentro.reduce((t, x) => t + Number(x.previstas || 0), 0);
+  const tocaHoy = dentro.filter((x) => x.fecha <= hoy).reduce((t, x) => t + Number(x.previstas || 0), 0);
+  const dif = hechas - tocaHoy, pasado = r.d2 < hoy, futuro = r.d1 > hoy;
+  const pct = toca ? Math.min(100, hechas / toca * 100) : 0;
+  $('calTotal').innerHTML = `<div><span class="sub">Llevas ${nombre}</span></div><div><b>${hDec(hechas)}</b> <span class="sub">de ${hDec(toca)} que te tocan</span></div>
+    <div class="barra2"><i style="width:${pct}%"></i></div>
+    <div class="sub">${futuro ? 'Todavía no ha empezado.' : (pasado ? 'Resultado' : 'Hasta hoy te tocaban ' + hDec(tocaHoy)) + ': ' +
+      (Math.abs(dif) < 0.05 ? 'justo lo que toca.' : dif > 0 ? `<b style="font-size:inherit;color:var(--verde)">${hDec(dif)} de más</b>.` : `<b style="font-size:inherit;color:var(--rojo)">te faltan ${hDec(-dif)}</b>.`)}</div>`;
+}
+function eventos(x, corto) {
+  const ev = [];
+  if (x.festivo) ev.push(`<div class="${corto ? 't' : 'ev'} fest">${esc(corto ? 'Fiesta' : 'Festivo · ' + x.festivo)}</div>`);
+  x.turnos.forEach((t) => ev.push(`<div class="${corto ? 't' : 'ev'}" style="border-color:${esc(t.color)}">${esc(corto ? (t.inicio || t.nombre) : (t.inicio ? t.inicio + '–' + t.fin + ' · ' : '') + t.nombre)}</div>`));
+  x.ausencias.forEach((a) => ev.push(`<div class="${corto ? 't' : 'ev'} aus${a.estado === 'pendiente' ? ' pend' : ''}">${esc(corto ? a.tipoTexto : a.tipoTexto + (a.horas ? ' · ' + a.hora_desde + '–' + a.hora_hasta : '') + (a.estado === 'pendiente' ? ' (pendiente)' : ''))}</div>`));
+  return ev;
+}
+function filaDia(x) {
+  if (!x) return '';
+  const hoy = hoyYmd(), dt = new Date(x.fecha + 'T12:00:00Z');
+  const ev = eventos(x, false);
+  const fich = x.entrada ? `${x.entrada} – ${x.salida || '…'}` : '';
+  const derecha = x.abierta && x.fecha < hoy ? '<span class="chip rojo">Sin cerrar</span>' : x.abierta ? '<span class="chip ambar">En curso</span>'
+    : (x.horas ? hDec(x.horas) : (x.fecha <= hoy ? '<span style="color:var(--suave);font-weight:400">—</span>' : ''));
+  return `<div class="semDia${x.fecha === hoy ? ' hoy' : ''}${x.festivo ? ' festivo' : ''}" data-cdia="${x.fecha}">
+    <div class="num">${DIAS_C[(dt.getUTCDay() + 6) % 7]}<b>${dt.getUTCDate()}</b></div>
+    <div class="evs">${ev.join('') || '<div class="ev nada">Sin turno</div>'}${fich ? `<div class="ev nada">Fichado ${esc(fich)}</div>` : ''}</div>
+    <div class="hh">${derecha}${x.previstas ? `<span>te tocan ${hDec(x.previstas)}</span>` : ''}</div></div>`;
+}
+function rejillaMes(d, r) {
+  const hoy = hoyYmd();
+  return '<div class="mesRej">' + DIAS_C.map((n) => `<div class="cab">${n}</div>`).join('') + d.dias.map((x) => {
+    const fuera = x.fecha < r.d1 || x.fecha > r.d2, ev = eventos(x, true);
+    const mas = ev.length > 3 ? `<div class="t" style="background:none;border:0;color:var(--suave)">+${ev.length - 2}</div>` : '';
+    return `<div class="c${fuera ? ' fuera' : ''}${x.fecha === hoy ? ' hoy' : ''}${x.festivo ? ' festivo' : ''}${CAL.sel === x.fecha ? ' sel' : ''}" data-cdia="${x.fecha}">
+      <div class="d">${Number(x.fecha.slice(8))}</div>${(ev.length > 3 ? ev.slice(0, 2) : ev).join('')}${mas}
+      ${x.abierta && x.fecha < hoy ? '<div class="h abierta">sin cerrar</div>' : x.horas ? `<div class="h">${hDec(x.horas)}</div>` : ''}</div>`;
+  }).join('') + '</div>';
+}
+document.querySelectorAll('[data-cmodo]').forEach((b) => b.addEventListener('click', () => { CAL.modo = b.dataset.cmodo; CAL.sel = null; pintarCal(); }));
+document.querySelectorAll('[data-cmover]').forEach((b) => b.addEventListener('click', () => {
+  const n = Number(b.dataset.cmover), ref = CAL.ref || hoyYmd();
+  CAL.ref = CAL.modo === 'semana' ? sumaDias(ref, 7 * n) : (() => { const d = new Date(ref.slice(0, 8) + '15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); })();
+  CAL.sel = null; pintarCal();
+}));
+$('calHoy').addEventListener('click', () => { CAL.ref = null; CAL.sel = CAL.modo === 'mes' ? hoyYmd() : null; pintarCal(); });
+$('calCuerpo').addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-cdia]'); if (!el) return;
+  const f = el.dataset.cdia;
+  if (CAL.modo === 'mes') { CAL.sel = f; if (f.slice(0, 7) !== (CAL.ref || hoyYmd()).slice(0, 7)) CAL.ref = f; pintarCal(); return; }
+  if (f <= hoyYmd()) abrirCorreccion(f); else toast('Ese día aún no ha llegado');
+});
+$('calDetalle').addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-cdia]'); if (!el) return;
+  if (el.dataset.cdia <= hoyYmd()) abrirCorreccion(el.dataset.cdia); else toast('Ese día aún no ha llegado');
+});
+window.addEventListener('hashchange', () => { if (location.hash === '#control') pintarCal(); });
 
 // ---------- Arranque ----------
 (async function () {
