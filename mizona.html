@@ -297,8 +297,15 @@
       <label style="display:flex;align-items:center;gap:10px;margin-top:4px;color:var(--tinta);font-weight:600">
         <input type="checkbox" id="gVarias" style="width:22px;height:22px;flex:none"> La factura tiene varias páginas</label>
       <div id="gVariasAyuda" class="sub oculto" style="font-size:13.5px;margin-top:2px">Haz una foto de cada página, en orden. Se enviarán juntas como un único PDF.</div>
-      <label id="gArchivoEtq">Foto o PDF</label><input type="file" id="gArchivo" accept="image/*,application/pdf">
+      <label id="gArchivoEtq">Foto o PDF</label><input type="file" id="gArchivo" accept="image/*,application/pdf" multiple>
+      <div class="sub" id="gArchivoAyuda" style="font-size:13.5px;margin-top:4px">Puedes elegir varios archivos a la vez.</div>
       <img id="gVista" class="foto oculto" alt="Vista previa">
+      <div id="gMisma" class="oculto" style="border:2px solid var(--azul);border-radius:14px;padding:12px;margin-top:12px">
+        <b id="gMismaTxt" style="display:block;font-size:16px">¿Son de la misma factura?</b>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <button type="button" class="bAzul" id="btnMismaSi">Sí, es una sola factura (se envía en un PDF)</button>
+          <button type="button" class="bChico" id="btnMismaNo" style="padding:12px;font-size:15px">No, son facturas distintas (cada una aparte)</button></div></div>
+      <div id="gModoTxt" class="sub oculto" style="font-size:14px;margin-top:10px"></div>
       <div id="gPaginas" class="oculto"></div>
       <button type="button" class="bChico oculto" id="btnOtraPagina" style="width:100%;margin-top:10px;padding:12px;font-size:15px">＋ Añadir la página siguiente</button>
       <div id="gGiro" class="oculto" style="display:flex;align-items:center;gap:10px;margin-top:8px">
@@ -741,10 +748,11 @@ document.addEventListener('click', async (ev) => {
 // ---------- Gastos ----------
 let GASTO = null;
 // La foto se manda tal y como se ve aquí (derecha, según el móvil). Si sale tumbada, «↻ Girar» la pone bien.
-let FOTO = null, GIRO = 0;
-// Factura de varias páginas (v28): una foto por página; al enviar se juntan en un único PDF.
-let PAGS = [];                      // [{ foto, giro, url, w, h }]
-const MAX_PAGS = 15;
+let FOTO = null, GIRO = 0, PDF_SUELTO = null;
+// Varios archivos (v28): lista de fotos y PDF. MODO 'una' = misma factura → un único PDF; 'separadas' = cada uno es un gasto.
+let PAGS = [];                      // [{ tipo: 'foto', foto, giro, url, w, h } | { tipo: 'pdf', nombre, bytes }]
+let MODO = null;                    // null (sin decidir) | 'una' | 'separadas'
+const MAX_PAGS = 15, MB = 1024 * 1024;
 async function cargarFoto(archivo) {
   if (window.createImageBitmap) {
     try { return await createImageBitmap(archivo, { imageOrientation: 'from-image' }); } catch (e) { /* se prueba de la otra forma */ }
@@ -766,6 +774,11 @@ function fotoJpeg(foto, giro, lado, calidad) {
   g.translate(c.width / 2, c.height / 2); g.rotate(giro * Math.PI / 180); g.drawImage(foto, -tw / 2, -th / 2, tw, th);
   return { url: c.toDataURL('image/jpeg', calidad), w: c.width, h: c.height };
 }
+const base64Bytes = (b64) => { const b = atob(b64), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u; };
+function bytesBase64(u) { let bin = ''; for (let k = 0; k < u.length; k += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(k, k + 0x8000)); return btoa(bin); }
+const leerBytes = (a) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(new Uint8Array(r.result)); r.onerror = () => ko(new Error('No se puede leer «' + a.name + '»')); r.readAsArrayBuffer(a); });
+const esPdf = (a) => a.type === 'application/pdf' || /\.pdf$/i.test(a.name || '');
+
 function pintarFoto() {
   const r = fotoJpeg(FOTO, GIRO, 1800, 0.82);
   GASTO = { mime: 'image/jpeg', datos: r.url.split(',')[1] };
@@ -774,57 +787,84 @@ function pintarFoto() {
 }
 $('btnGirar').addEventListener('click', () => { if (!FOTO) return; GIRO = (GIRO + 90) % 360; pintarFoto(); });
 
-// --- Varias páginas ---
+// --- Lista de archivos (varias páginas o varios archivos) ---
 const variasActivo = () => $('gVarias').checked;
+const enLista = () => variasActivo() || PAGS.length > 0;
 function pintarPaginas() {
-  const caja = $('gPaginas');
-  caja.innerHTML = PAGS.map((p, i) => `<div class="pagFac"><img src="${p.url}" alt="Página ${i + 1}">
-    <div class="info"><b>Página ${i + 1}</b>${p.w > p.h * 1.15 ? '<span class="sub" style="color:var(--ambar);font-size:13px">Está tumbada: pulsa Girar</span>' : ''}
-      <div class="botones"><button type="button" class="chip" data-pag-girar="${i}">↻ Girar</button>
+  const sep = MODO === 'separadas', n = PAGS.length, caja = $('gPaginas');
+  caja.innerHTML = PAGS.map((p, i) => {
+    const titulo = (sep ? 'Factura ' : 'Página ') + (i + 1);
+    const mini = p.tipo === 'pdf'
+      ? `<div style="width:76px;height:100px;flex:none;border-radius:8px;background:#f8dcd8;color:var(--rojo);display:flex;align-items:center;justify-content:center;font-weight:700">PDF</div>`
+      : `<img src="${p.url}" alt="${titulo}">`;
+    const sub = p.tipo === 'pdf' ? `<span class="sub" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.nombre)} · ${Math.max(1, Math.round(p.bytes.length / 1024))} KB</span>`
+      : (p.w > p.h * 1.15 ? '<span class="sub" style="color:var(--ambar);font-size:13px">Está tumbada: pulsa Girar</span>' : '');
+    return `<div class="pagFac">${mini}<div class="info"><b>${titulo}</b>${sub}
+      <div class="botones">${p.tipo === 'foto' ? `<button type="button" class="chip" data-pag-girar="${i}">↻ Girar</button>` : ''}
         ${i > 0 ? `<button type="button" class="chip" data-pag-subir="${i}">↑ Subir</button>` : ''}
-        <button type="button" class="chip rojo" data-pag-quitar="${i}" style="color:var(--rojo)">✕ Quitar</button></div></div></div>`).join('');
-  caja.classList.toggle('oculto', !PAGS.length);
-  $('btnOtraPagina').classList.toggle('oculto', !PAGS.length || PAGS.length >= MAX_PAGS);
-  $('gArchivo').classList.toggle('oculto', PAGS.length > 0);
-  $('gArchivoEtq').textContent = !variasActivo() ? 'Foto o PDF' : PAGS.length ? 'Páginas (' + PAGS.length + ')' : 'Foto de la primera página';
-  GASTO = null;   // con varias páginas, el PDF se monta al pulsar Enviar
+        <button type="button" class="chip rojo" data-pag-quitar="${i}" style="color:var(--rojo)">✕ Quitar</button></div></div></div>`;
+  }).join('');
+  caja.classList.toggle('oculto', !n);
+  // ¿Misma factura? Se pregunta cuando hay dos o más y aún no se ha dicho
+  $('gMisma').classList.toggle('oculto', !(n > 1 && !MODO));
+  $('gMismaTxt').textContent = 'Has elegido ' + n + ' archivos. ¿Son de la misma factura?';
+  $('gModoTxt').classList.toggle('oculto', !(n > 1 && MODO));
+  $('gModoTxt').innerHTML = n > 1 && MODO ? (MODO === 'una' ? '✓ Es una sola factura: se envían juntos en un único PDF.' : '✓ Son ' + n + ' facturas distintas: se envía cada una por separado.') +
+    ' <button type="button" class="chip" id="btnModoCambiar" style="border:0;font:inherit;font-size:13px;color:var(--azul)">Cambiar</button>' : '';
+  $('btnOtraPagina').classList.toggle('oculto', !n || n >= MAX_PAGS);
+  $('btnOtraPagina').textContent = sep ? '＋ Añadir otra factura' : variasActivo() ? '＋ Añadir la página siguiente' : '＋ Añadir otro archivo';
+  $('gArchivo').classList.toggle('oculto', n > 0);
+  $('gArchivoAyuda').classList.toggle('oculto', n > 0);
+  $('gArchivoEtq').textContent = !enLista() ? 'Foto o PDF' : n ? (sep ? 'Facturas (' : 'Archivos (') + n + ')' : 'Foto de la primera página';
+  $('gVariasAyuda').classList.toggle('oculto', !variasActivo());
+  GASTO = null;   // con lista, lo que se envía se prepara al pulsar Enviar
 }
 function nuevaPagina(foto, giro) {
   const r = fotoJpeg(foto, giro, 900, 0.7);   // miniatura y aviso de tumbada
-  return { foto, giro, url: r.url, w: r.w, h: r.h };
+  return { tipo: 'foto', foto, giro, url: r.url, w: r.w, h: r.h };
 }
 $('gPaginas').addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.pagGirar != null) { const i = +b.dataset.pagGirar; PAGS[i] = nuevaPagina(PAGS[i].foto, (PAGS[i].giro + 90) % 360); }
   else if (b.dataset.pagSubir != null) { const i = +b.dataset.pagSubir; [PAGS[i - 1], PAGS[i]] = [PAGS[i], PAGS[i - 1]]; }
-  else if (b.dataset.pagQuitar != null) { PAGS.splice(+b.dataset.pagQuitar, 1); }
+  else if (b.dataset.pagQuitar != null) { PAGS.splice(+b.dataset.pagQuitar, 1); if (PAGS.length < 2 && MODO === 'separadas') MODO = null; }
   pintarPaginas();
 });
 $('btnOtraPagina').addEventListener('click', () => { $('gArchivo').value = ''; $('gArchivo').click(); });
+function ponerModo(m) {
+  MODO = m;
+  $('msgGasto').textContent = ''; $('msgGasto').className = 'msg';
+  $('gVarias').checked = m === 'una';
+  $('gArchivo').accept = m === 'una' && !PAGS.length ? 'image/*' : 'image/*,application/pdf';
+  pintarPaginas();
+}
+$('btnMismaSi').addEventListener('click', () => ponerModo('una'));
+$('btnMismaNo').addEventListener('click', () => ponerModo('separadas'));
+$('gModoTxt').addEventListener('click', (ev) => { if (ev.target.closest('#btnModoCambiar')) ponerModo(null); });
 function limpiarArchivo() {
-  GASTO = null; FOTO = null; GIRO = 0; PAGS = [];
+  GASTO = null; FOTO = null; GIRO = 0; PAGS = []; MODO = null; PDF_SUELTO = null;
   $('gArchivo').value = ''; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
   pintarPaginas();
 }
 $('gVarias').addEventListener('change', () => {
   const si = variasActivo();
-  $('gVariasAyuda').classList.toggle('oculto', !si);
-  $('gArchivo').accept = si ? 'image/*' : 'image/*,application/pdf';
-  $('gArchivo').multiple = si;
-  $('msgGasto').textContent = '';
-  if (si && FOTO) {                 // la foto que ya había hecho pasa a ser la página 1
-    const f = FOTO, g = GIRO; limpiarArchivo(); PAGS = [nuevaPagina(f, g)]; pintarPaginas();
-  } else if (si) {
-    limpiarArchivo();
-  } else if (PAGS.length) {         // al quitar la casilla se queda solo con la primera página
-    const p = PAGS[0]; limpiarArchivo(); FOTO = p.foto; GIRO = p.giro; pintarFoto();
-    $('msgGasto').textContent = 'Se queda solo la primera página.'; $('msgGasto').className = 'msg';
-  } else {
-    limpiarArchivo();
+  $('msgGasto').textContent = ''; $('msgGasto').className = 'msg';
+  if (si) {
+    const f = FOTO, g = GIRO, pdf = PDF_SUELTO, antes = PAGS;
+    limpiarArchivo(); $('gVarias').checked = true; MODO = 'una';
+    if (antes.length) PAGS = antes; else if (f) PAGS = [nuevaPagina(f, g)]; else if (pdf) PAGS = [pdf];
+    $('gArchivo').accept = PAGS.length ? 'image/*,application/pdf' : 'image/*';   // para la cámara, primero fotos
+  } else if (PAGS.length > 1) {      // sigue habiendo varios archivos: que diga qué son
+    MODO = null;
+  } else {                          // vuelta al modo normal con lo que hubiera
+    const p = PAGS[0]; limpiarArchivo(); $('gArchivo').accept = 'image/*,application/pdf';
+    if (p && p.tipo === 'foto') { FOTO = p.foto; GIRO = p.giro; pintarFoto(); }
+    else if (p) { PDF_SUELTO = p; GASTO = { mime: 'application/pdf', datos: bytesBase64(p.bytes) }; $('msgGasto').textContent = 'PDF listo para enviar.'; }
   }
+  pintarPaginas();
 });
 
-// Junta las fotos (JPEG) en un único PDF, una página por foto, de 595 pt (A4) de ancho. Devuelve base64.
+// Junta las fotos (JPEG) en un único PDF, una página por foto, de 595 pt (A4) de ancho. Devuelve base64. Sin librerías.
 function pdfDeFotos(jpegs) {
   const enc = new TextEncoder(), partes = [], offs = [];
   let largo = 0;
@@ -851,45 +891,85 @@ function pdfDeFotos(jpegs) {
   poner(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
   const todo = new Uint8Array(largo); let p = 0;
   partes.forEach((b) => { todo.set(b, p); p += b.length; });
-  let bin = ''; for (let k = 0; k < todo.length; k += 0x8000) bin += String.fromCharCode.apply(null, todo.subarray(k, k + 0x8000));
-  return btoa(bin);
+  return bytesBase64(todo);
 }
-// Monta el PDF de las páginas; si pesa demasiado, baja la calidad (el servidor admite hasta 10 MB)
-function gastoDePaginas() {
+// pdf-lib (gratuita, desde jsDelivr): solo se carga si hay que juntar un PDF con otros archivos
+let PDFLIB = null;
+function cargarPdfLib() {
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return PDFLIB || (PDFLIB = new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+    s.onload = () => ok(window.PDFLib);
+    s.onerror = () => { PDFLIB = null; ko(new Error('No se ha podido preparar el PDF. Comprueba la conexión y vuelve a pulsar Enviar.')); };
+    document.head.appendChild(s);
+  }));
+}
+// Monta el único PDF de la lista; si pesa demasiado, baja la calidad de las fotos (el servidor admite hasta 10 MB)
+async function gastoUnico() {
   const pasos = [[1800, 0.82], [1500, 0.72], [1200, 0.62], [1000, 0.55]];
+  const conPdf = PAGS.some((p) => p.tipo === 'pdf');
+  const L = conPdf ? await cargarPdfLib() : null;
   for (const [lado, cal] of pasos) {
-    const jpegs = PAGS.map((p) => {
-      const r = fotoJpeg(p.foto, p.giro, lado, cal), b = atob(r.url.split(',')[1]);
-      const bytes = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) bytes[k] = b.charCodeAt(k);
-      return { bytes, w: r.w, h: r.h };
-    });
-    if (jpegs.reduce((s, j) => s + j.bytes.length, 0) < 9 * 1024 * 1024) return { mime: 'application/pdf', datos: pdfDeFotos(jpegs) };
+    const jp = (p) => { const r = fotoJpeg(p.foto, p.giro, lado, cal); return { bytes: base64Bytes(r.url.split(',')[1]), w: r.w, h: r.h }; };
+    if (!conPdf) {
+      const jpegs = PAGS.map(jp);
+      if (jpegs.reduce((s, j) => s + j.bytes.length, 0) < 9 * MB) return { mime: 'application/pdf', datos: pdfDeFotos(jpegs) };
+      continue;
+    }
+    const doc = await L.PDFDocument.create();
+    for (const p of PAGS) {
+      if (p.tipo === 'foto') {
+        const j = jp(p), img = await doc.embedJpg(j.bytes), H = 595 * j.h / j.w;
+        doc.addPage([595, H]).drawImage(img, { x: 0, y: 0, width: 595, height: H });
+      } else {
+        let src;
+        try { src = await L.PDFDocument.load(p.bytes, { ignoreEncryption: true }); }
+        catch (e) { throw new Error('No se puede abrir «' + p.nombre + '» (puede estar protegido). Quítalo y envíalo como factura aparte.'); }
+        (await doc.copyPages(src, src.getPageIndices())).forEach((pg) => doc.addPage(pg));
+      }
+    }
+    const bytes = await doc.save();
+    if (bytes.length < 9.5 * MB) return { mime: 'application/pdf', datos: bytesBase64(bytes) };
   }
-  throw new Error('Las fotos pesan demasiado. Quita alguna página o envía la factura en dos partes.');
+  throw new Error('Todo junto pesa demasiado. Quita alguna página o envía la factura en dos partes.');
+}
+// Un archivo de la lista, para enviarlo solo
+function gastoDe(p) {
+  if (p.tipo === 'pdf') {
+    if (p.bytes.length > 8 * MB) throw new Error('«' + p.nombre + '» pesa más de 8 MB');
+    return { mime: 'application/pdf', datos: bytesBase64(p.bytes) };
+  }
+  return { mime: 'image/jpeg', datos: fotoJpeg(p.foto, p.giro, 1800, 0.82).url.split(',')[1] };
 }
 
 $('gArchivo').addEventListener('change', async () => {
   const archivos = Array.from($('gArchivo').files || []);
   $('msgGasto').textContent = ''; $('msgGasto').className = 'msg';
-  if (variasActivo()) {
-    if (!archivos.length) return;
+  if (!archivos.length) return;
+  if (enLista() || archivos.length > 1) {
+    if (!enLista()) {                // ha elegido varios de golpe: pasan a la lista y se pregunta si son la misma factura
+      GASTO = null; FOTO = null; GIRO = 0; PDF_SUELTO = null; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
+    }
     try {
       for (const a of archivos) {
-        if (a.type === 'application/pdf') throw new Error('Un PDF ya lleva todas sus páginas: quita la casilla «varias páginas» y elígelo.');
-        if (PAGS.length >= MAX_PAGS) throw new Error('Como mucho ' + MAX_PAGS + ' páginas por factura.');
-        PAGS.push(nuevaPagina(await cargarFoto(a), 0));
+        if (PAGS.length >= MAX_PAGS) throw new Error('Como mucho ' + MAX_PAGS + ' archivos o páginas a la vez.');
+        if (esPdf(a)) {
+          if (a.size > 8 * MB) throw new Error('«' + a.name + '» pesa más de 8 MB');
+          PAGS.push({ tipo: 'pdf', nombre: a.name || 'documento.pdf', bytes: await leerBytes(a) });
+        } else PAGS.push(nuevaPagina(await cargarFoto(a), 0));
       }
     } catch (e) { $('msgGasto').textContent = e.message; $('msgGasto').className = 'msg error'; }
-    $('gArchivo').value = ''; pintarPaginas();
+    $('gArchivo').value = ''; $('gArchivo').accept = 'image/*,application/pdf';
+    pintarPaginas();
     return;
   }
-  const a = archivos[0]; GASTO = null; FOTO = null; GIRO = 0; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
-  if (!a) return;
+  const a = archivos[0]; GASTO = null; FOTO = null; GIRO = 0; PDF_SUELTO = null; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
   try {
-    if (a.type === 'application/pdf') {
-      if (a.size > 8 * 1024 * 1024) throw new Error('El PDF pesa más de 8 MB');
-      const datos = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(a); });
-      GASTO = { mime: 'application/pdf', datos }; $('msgGasto').textContent = 'PDF listo para enviar.';
+    if (esPdf(a)) {
+      if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB');
+      PDF_SUELTO = { tipo: 'pdf', nombre: a.name || 'documento.pdf', bytes: await leerBytes(a) };
+      GASTO = gastoDe(PDF_SUELTO); $('msgGasto').textContent = 'PDF listo para enviar.';
     } else {
       FOTO = await cargarFoto(a); pintarFoto();
     }
@@ -914,27 +994,44 @@ if (location.hash === '#gastos') setTimeout(prepararGastos, 0);
 document.addEventListener('click', (ev) => { if (ev.target.closest('[data-ir="gastos"]')) prepararGastos(); });
 
 $('btnGasto').addEventListener('click', async () => {
-  const msg = $('msgGasto');
-  if (variasActivo()) {
-    if (!PAGS.length) { msg.textContent = 'Primero haz la foto de la primera página.'; msg.className = 'msg error'; return; }
-    if (PAGS.length === 1 && !confirm('Solo hay una página. ¿La envías así? (Si tiene más, pulsa Cancelar y añade la siguiente.)')) return;
-  } else if (!GASTO) { msg.textContent = 'Primero haz la foto o elige el archivo.'; msg.className = 'msg error'; return; }
-  if (!$('gCategoria').value) { msg.textContent = 'Elige para qué es el gasto.'; msg.className = 'msg error'; return; }
-  if ($('gFmp').checked && !$('gComp').value) { msg.textContent = 'Para la Federación: elige la competición.'; msg.className = 'msg error'; return; }
-  $('btnGasto').disabled = true; msg.textContent = variasActivo() && PAGS.length > 1 ? 'Juntando las ' + PAGS.length + ' páginas en un PDF…' : 'Enviando…'; msg.className = 'msg';
+  const msg = $('msgGasto'), error = (t) => { msg.textContent = t; msg.className = 'msg error'; };
+  const n = PAGS.length;
+  if (enLista()) {
+    if (!n) return error('Primero haz la foto de la primera página.');
+    if (n > 1 && !MODO) return error('Indica si los archivos son de la misma factura o son facturas distintas.');
+    if (n === 1 && variasActivo() && PAGS[0].tipo === 'foto' && !confirm('Solo hay una página. ¿La envías así? (Si tiene más, pulsa Cancelar y añade la siguiente.)')) return;
+  } else if (!GASTO) return error('Primero haz la foto o elige el archivo.');
+  if (!$('gCategoria').value) return error('Elige para qué es el gasto.');
+  if ($('gFmp').checked && !$('gComp').value) return error('Para la Federación: elige la competición.');
+  const comunes = { nota: $('gNota').value, categoria: $('gCategoria').value, fmp: $('gFmp').checked,
+    competicion_id: $('gComp').value, forma_pago: $('gFormaPago').value };
+  $('btnGasto').disabled = true; msg.className = 'msg';
+  let enviadas = 0;
   try {
-    if (variasActivo()) {
-      await new Promise((ok) => setTimeout(ok, 30));   // deja pintar el mensaje
-      GASTO = PAGS.length > 1 ? gastoDePaginas() : { mime: 'image/jpeg', datos: fotoJpeg(PAGS[0].foto, PAGS[0].giro, 1800, 0.82).url.split(',')[1] };
+    await new Promise((ok) => setTimeout(ok, 30));   // deja pintar el mensaje
+    if (enLista() && n > 1 && MODO === 'separadas') {
+      while (PAGS.length) {          // una a una; si falla una, las ya enviadas salen de la lista
+        msg.textContent = 'Enviando ' + (enviadas + 1) + ' de ' + n + '…';
+        DATOS = await api('enviarFactura', Object.assign({}, comunes, gastoDe(PAGS[0])));
+        PAGS.shift(); enviadas++; pintarTodo(); pintarPaginas();
+      }
+    } else {
+      if (enLista()) {
+        msg.textContent = n > 1 ? 'Juntando los ' + n + ' archivos en un PDF…' : 'Enviando…';
+        GASTO = n > 1 ? await gastoUnico() : gastoDe(PAGS[0]);
+      }
       msg.textContent = 'Enviando…';
+      DATOS = await api('enviarFactura', Object.assign({}, comunes, GASTO));
+      pintarTodo();
     }
-    DATOS = await api('enviarFactura', Object.assign({ nota: $('gNota').value, categoria: $('gCategoria').value, fmp: $('gFmp').checked,
-      competicion_id: $('gComp').value, forma_pago: $('gFormaPago').value }, GASTO));
-    pintarTodo(); limpiarArchivo();
+    $('gVarias').checked = false; limpiarArchivo(); $('gArchivo').accept = 'image/*,application/pdf';
     $('gNota').value = ''; $('gCategoria').value = ''; $('gFmp').checked = false; $('gCajaFmp').classList.add('oculto');
-    if (variasActivo()) { $('gVarias').checked = false; $('gVarias').dispatchEvent(new Event('change')); }
-    msg.textContent = 'Enviado. ¡Gracias!'; msg.className = 'msg ok';
-  } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
+    msg.textContent = enviadas > 1 ? 'Enviadas ' + enviadas + ' facturas. ¡Gracias!' : 'Enviado. ¡Gracias!'; msg.className = 'msg ok';
+  } catch (e) {
+    error(enviadas ? 'Se han enviado ' + enviadas + '; las que quedan en la lista no. ' + e.message : e.message);
+    if (enviadas && PAGS.length < 2) MODO = PAGS.length ? MODO : null;
+    pintarPaginas();
+  }
   finally { $('btnGasto').disabled = false; }
 });
 
