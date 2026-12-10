@@ -3,9 +3,9 @@
 //   Con cobertura normal siempre se ve la última versión publicada.
 // - Iconos e imágenes de la app: salen al momento de la copia guardada.
 // - Nunca guarda nada de Supabase ni de Apps Script (los datos de cada persona no pasan por aquí).
-const VERSION = 'cepa-v28';
+const VERSION = 'cepa-v29';
 const PAGINAS = ['./', 'index.html', 'mizona.html', 'fisio.html', 'fisio-historias.html', 'incidencias.html', 'piraguas.html',
-  'voluntarios.html', 'reparaciones.html', 'taller.html', 'entrenamientos.html', 'logo.png', 'icono-180.png', 'icono-192.png'];
+  'voluntarios.html', 'aprobar.html', 'reparaciones.html', 'taller.html', 'entrenamientos.html', 'logo.png', 'icono-180.png', 'icono-192.png'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(VERSION).then((c) => Promise.all(PAGINAS.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
