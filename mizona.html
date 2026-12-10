@@ -246,6 +246,14 @@
     <div id="cajaTurnos" class="oculto"><div class="etq">Mis próximos turnos</div><ul class="lista" id="listaTurnosMZ"></ul></div>
     <div class="etq">Últimas jornadas</div>
     <ul class="lista" id="listaJornadas"></ul>
+    <div class="etq">Historial completo</div>
+    <button type="button" class="bChico" id="btnHist" style="width:100%;padding:12px;font-size:15px">Ver todos mis meses</button>
+    <div id="cajaHist" class="oculto">
+      <div class="calNav"><button type="button" id="hAnt" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <b id="hMes"></b><button type="button" id="hSig" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="gris"><span id="hTotal"></span></div>
+      <ul class="lista" id="listaHist"></ul>
+    </div>
     <p class="nota">La hora de cada fichaje la registra el servidor. Al fichar se guarda tu ubicación en ese momento,
       solo para acreditar dónde se registró la jornada; no se te localiza en ningún otro momento.
       Si te olvidaste de fichar o hay un error, toca el día (o el botón «Añadir o corregir fichajes» de arriba) y corrígelo con el motivo:
@@ -273,6 +281,7 @@
     </div>
     <h2 class="sec" style="margin-top:28px">Mis solicitudes</h2>
     <ul class="lista" id="listaAus"></ul>
+    <input type="file" id="jusArchivo" class="oculto" accept="image/*,application/pdf">
   </div>
 </section>
 
@@ -336,6 +345,8 @@
   <div class="fila2"><div><label id="lDesde">Desde</label><input type="date" id="ausDesde"></div><div id="cajaHasta"><label>Hasta</label><input type="date" id="ausHasta"></div></div>
   <div class="fila2 oculto" id="cajaHoras"><div><label>De</label><input type="time" id="ausHoraDesde"></div><div><label>A</label><input type="time" id="ausHoraHasta"></div></div>
   <label>Comentario (opcional)</label><textarea id="ausComentario" rows="2" maxlength="500"></textarea>
+  <div id="cajaJust"><label>Justificante (opcional): foto o PDF</label><input type="file" id="ausArchivo" accept="image/*,application/pdf">
+    <p class="nota" style="margin:6px 0 0">También puedes añadirlo después. Basta con que se vean el día y la hora: no hace falta que aparezca el diagnóstico.</p></div>
   <div class="msg" id="msgAus"></div>
   <div class="acciones"><button class="bAzul" id="btnAusencia">Enviar solicitud</button><button class="bLinea" style="margin:0" id="btnCerrar">Cancelar</button></div>
 </div></div>
@@ -417,6 +428,17 @@ const guardado = {
 (() => { const m = location.hash.match(/t=([a-f0-9]{48})/i); if (m) guardado.poner('fichar_token', m[1]); })();
 let SESION = guardado.leer('mizona_sesion');
 let DATOS = null, HOY = [], MES = null;
+let JUST = null;   // justificantes ya enviados: { id de la ausencia: cuántos } (null = aún no se sabe)
+
+// Motivos que no dicen nada («Zzzzzz», «asdfgh»…). Igual que motivoMalo_ en Api.gs: si se cambia una, cambiar la otra.
+function motivoMalo(t) {
+  const s = String(t || '').trim();
+  if (s.length < 5) return 'Escribe el motivo (al menos 5 letras).';
+  const l = s.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+  if (l.length < 4 || new Set(l).size < 3 || !/[aeiou]/.test(l) || /(.)\1{3,}/.test(l) || /^(.{1,4})\1{2,}$/.test(l) ||
+      /^(asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|zxcv|xcvb|cvbn|abcd)/.test(l)) return 'Explica el motivo con palabras, por ejemplo: «Se me olvidó fichar».';
+  return '';
+}
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('oculto'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('oculto'), 3500); }
 
@@ -544,7 +566,8 @@ function pedirMotivo(tipo, turnos) {
     const cerrar = (v) => { $('modalFuera').classList.add('oculto'); $('btnFuera').onclick = $('btnFueraCancelar').onclick = null; ok(v); };
     $('btnFuera').onclick = () => {
       const m = $('fueraMotivo').value.trim();
-      if (m.length < 5) { $('msgFuera').className = 'msg error'; $('msgFuera').textContent = 'Escribe el motivo (al menos 5 letras).'; return; }
+      const malo = motivoMalo(m);
+      if (malo) { $('msgFuera').className = 'msg error'; $('msgFuera').textContent = malo; return; }
       cerrar(m);
     };
     $('btnFueraCancelar').onclick = () => cerrar(null);
@@ -639,7 +662,7 @@ function pintarTodo() {
   const chip = { pendiente: 'ambar', aprobada: 'verde', rechazada: 'rojo', anulada: '' };
   $('listaAus').innerHTML = d.ausencias.length ? d.ausencias.map((a) => `<li><span><b style="font-weight:600">${esc(a.tipoTexto)}</b>
       <span class="sub">${fechaLarga(a.desde)}${a.hasta !== a.desde ? ' – ' + fechaLarga(a.hasta) : ''} · ${a.horas ? String(a.horas).replace('.', ',') + ' h' + (a.hora_desde ? ' (' + a.hora_desde + '–' + a.hora_hasta + ')' : '') : a.dias + ' días'}</span>
-      ${a.respuesta ? `<span class="sub">Respuesta: ${esc(a.respuesta)}</span>` : ''}</span>
+      ${a.respuesta ? `<span class="sub">Respuesta: ${esc(a.respuesta)}</span>` : ''}${lineaJust(a)}</span>
       <span class="dcha"><span class="chip ${chip[a.estado]}">${a.estado}</span>
       ${a.estado === 'pendiente' ? `<br><button class="bChico" data-anular="${a.id}" style="margin-top:6px">Anular</button>` : ''}</span></li>`).join('')
     : '<li class="vacio">No has solicitado ninguna.</li>';
@@ -691,6 +714,60 @@ function pintarCalendario() {
 $('calAnt').addEventListener('click', () => { MES.m--; if (MES.m < 0) { MES.m = 11; MES.a--; } pintarCalendario(); });
 $('calSig').addEventListener('click', () => { MES.m++; if (MES.m > 11) { MES.m = 0; MES.a++; } pintarCalendario(); });
 
+// ---------- Historial completo, mes a mes (incluye los días de Holded) ----------
+const HIST = { mes: null, primero: null, n: 0 };
+async function cargarHist(mes) {
+  const n = ++HIST.n; HIST.mes = mes;
+  $('hMes').textContent = MESES[Number(mes.slice(5)) - 1].replace(/^./, (c) => c.toUpperCase()) + ' ' + mes.slice(0, 4);
+  $('hSig').disabled = mes >= hoyYmd().slice(0, 7); $('hAnt').disabled = !!HIST.primero && mes <= HIST.primero;
+  [$('hSig'), $('hAnt')].forEach((b) => (b.style.opacity = b.disabled ? .25 : 1));
+  $('hTotal').textContent = 'Cargando…'; $('listaHist').innerHTML = '';
+  try {
+    const r = await api('historial', { mes });
+    if (n !== HIST.n) return;   // ya se ha pasado a otro mes
+    HIST.primero = r.primero; $('hAnt').disabled = mes <= r.primero; $('hAnt').style.opacity = $('hAnt').disabled ? .25 : 1;
+    $('hTotal').innerHTML = `<b>${hm(r.total)}</b> en ${r.dias.length} ${r.dias.length === 1 ? 'día' : 'días'}`;
+    const min = new Date(Date.now() - 31 * 864e5).toLocaleDateString('sv-SE', zona);
+    $('listaHist').innerHTML = r.dias.map((j) => `<li${j.dia >= min ? ` data-dia="${esc(j.dia)}" style="cursor:pointer"` : ''}><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
+      <span class="sub">${esc(j.entrada || '…')} – ${esc(j.salida || '…')}${j.pausa ? ' · pausa ' + hm(j.pausa) : ''}${j.holded ? ' · Holded' : ''}</span></span>
+      <span class="dcha">${j.abierta ? (j.dia === hoyYmd() ? '<span class="chip ambar">En curso</span>' : '<span class="chip rojo">Sin cerrar</span>') : hm(j.horas)}</span></li>`).join('')
+      || '<li class="vacio">No hay jornadas este mes.</li>';
+  } catch (e) { if (n === HIST.n) $('hTotal').textContent = e.message; }
+}
+function mesMas(mes, k) { const d = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1 + k, 1)); return d.toISOString().slice(0, 7); }
+$('btnHist').addEventListener('click', () => { $('btnHist').classList.add('oculto'); $('cajaHist').classList.remove('oculto'); cargarHist(hoyYmd().slice(0, 7)); });
+$('hAnt').addEventListener('click', () => cargarHist(mesMas(HIST.mes, -1)));
+$('hSig').addEventListener('click', () => cargarHist(mesMas(HIST.mes, 1)));
+
+// ---------- Justificantes de ausencias ----------
+const llevaJust = (tipo) => tipo !== 'vacaciones';
+function lineaJust(a) {
+  const n = (JUST || {})[a.id] || 0;
+  let t = n ? `<span class="sub">📎 ${n === 1 ? 'Justificante enviado' : n + ' justificantes enviados'}</span>` : '';
+  if (JUST && llevaJust(a.tipo) && n < 5 && (a.estado === 'pendiente' || a.estado === 'aprobada'))
+    t += `<button type="button" class="chip" data-justif="${a.id}" style="border:0;margin-top:6px;font:inherit;font-size:13px;color:var(--azul)">📎 Añadir justificante</button>`;
+  return t;
+}
+function apuntarJust(r) { JUST = {}; (r.justificantes || []).forEach((x) => { JUST[x.ausencia_id] = (JUST[x.ausencia_id] || 0) + 1; }); pintarTodo(); }
+async function cargarJust() { if (!SESION) return; try { apuntarJust(await api('justificantes')); } catch (e) { /* sin esto la pantalla funciona igual */ } }
+async function archivoJust(a) {
+  if (esPdf(a)) {
+    if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB');
+    return { mime: 'application/pdf', datos: bytesBase64(await leerBytes(a)) };
+  }
+  return { mime: 'image/jpeg', datos: fotoJpeg(await cargarFoto(a), 0, 1800, 0.82).url.split(',')[1] };
+}
+window.addEventListener('hashchange', () => { if (location.hash === '#ausencias') cargarJust(); });
+let JUS_AUS = null;
+$('jusArchivo').addEventListener('change', async () => {
+  const a = $('jusArchivo').files[0], id = JUS_AUS; $('jusArchivo').value = '';
+  if (!a || !id || !confirm('¿Enviar «' + a.name + '» como justificante?')) return;
+  toast('Enviando el justificante…');
+  document.querySelectorAll('[data-justif]').forEach((b) => (b.disabled = true));
+  try { apuntarJust(await api('subirJustificante', Object.assign({ id }, await archivoJust(a)))); toast('Justificante enviado'); cargarResumen().catch(() => {}); }
+  catch (e) { toast(e.message); document.querySelectorAll('[data-justif]').forEach((b) => (b.disabled = false)); }
+});
+
 // ---------- Solicitar y anular ausencias ----------
 function abrirSolicitud() { $('msgAus').textContent = ''; $('modal').classList.remove('oculto'); }
 $('btnCerrar').addEventListener('click', () => $('modal').classList.add('oculto'));
@@ -702,6 +779,7 @@ function ajustarHoras() {
   const h = $('ausPorHoras').checked;
   $('cajaHasta').classList.toggle('oculto', h); $('cajaHoras').classList.toggle('oculto', !h);
   $('lDesde').textContent = h ? 'Día' : 'Desde';
+  $('cajaJust').classList.toggle('oculto', !llevaJust($('ausTipo').value));
 }
 $('ausTipo').addEventListener('change', ajustarHoras);
 $('ausPorHoras').addEventListener('change', ajustarHoras);
@@ -711,15 +789,19 @@ $('btnAusencia').addEventListener('click', async () => {
   if (!desde) { msg.textContent = 'Elige las fechas.'; msg.className = 'msg error'; return; }
   $('btnAusencia').disabled = true; msg.textContent = 'Enviando…'; msg.className = 'msg';
   try {
-    DATOS = await api('solicitarAusencia', { tipo: $('ausTipo').value, desde, hasta, comentario: $('ausComentario').value,
+    const arch = llevaJust($('ausTipo').value) && $('ausArchivo').files[0];
+    const justificante = arch ? await archivoJust(arch) : null;
+    DATOS = await api('solicitarAusencia', { justificante, tipo: $('ausTipo').value, desde, hasta, comentario: $('ausComentario').value,
       porHoras: $('ausPorHoras').checked, horaDesde: $('ausHoraDesde').value, horaHasta: $('ausHoraHasta').value });
     pintarTodo(); $('modal').classList.add('oculto');
-    $('ausDesde').value = ''; $('ausHasta').value = ''; $('ausComentario').value = '';
-    toast('Solicitud enviada. Te avisaremos por correo cuando se apruebe.');
+    $('ausDesde').value = ''; $('ausHasta').value = ''; $('ausComentario').value = ''; $('ausArchivo').value = '';
+    toast(DATOS.avisoJustificante || 'Solicitud enviada. Te avisaremos por correo cuando se apruebe.');
+    if (justificante) cargarJust();
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
   finally { $('btnAusencia').disabled = false; }
 });
 $('listaAus').addEventListener('click', async (ev) => {
+  const j = ev.target.closest('[data-justif]'); if (j) { JUS_AUS = j.dataset.justif; $('jusArchivo').click(); return; }
   const b = ev.target.closest('[data-anular]'); if (!b) return;
   if (!confirm('¿Anular esta solicitud?')) return;
   b.disabled = true;
@@ -1090,10 +1172,11 @@ $('btnCfAnadir').addEventListener('click', () => abrirFormCf('anadir'));
 $('btnCfVolver').addEventListener('click', cerrarFormCf);
 $('btnCfCerrar').addEventListener('click', () => $('modalCorr').classList.add('oculto'));
 $('btnCorregirF').addEventListener('click', () => abrirCorreccion());
-$('listaJornadas').addEventListener('click', (ev) => { const li = ev.target.closest('li[data-dia]'); if (li) abrirCorreccion(li.dataset.dia); });
+['listaJornadas', 'listaHist'].forEach((x) => $(x).addEventListener('click', (ev) => { const li = ev.target.closest('li[data-dia]'); if (li) abrirCorreccion(li.dataset.dia); }));
 $('btnCfGuardar').addEventListener('click', async () => {
   const msg = $('msgCf');
-  if ($('cfMotivo').value.trim().length < 5) { msg.textContent = 'Escribe el motivo (al menos 5 letras).'; msg.className = 'msg error'; return; }
+  const malo = motivoMalo($('cfMotivo').value);
+  if (malo) { msg.textContent = malo; msg.className = 'msg error'; return; }
   if (CF.accion !== 'quitar' && !$('cfHora').value) { msg.textContent = 'Indica la hora.'; msg.className = 'msg error'; return; }
   $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
   try {
@@ -1103,7 +1186,7 @@ $('btnCfGuardar').addEventListener('click', async () => {
     const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, cambio: CF.accion, id: CF.f ? CF.f.id : null,
       tipo: $('cfTipo').value, hora: $('cfHora').value, horaSalida: conSalida ? $('cfHoraSal').value : '', motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
     cerrarFormCf(); pintarDiaCf(r); toast('Corrección guardada');
-    cargarResumen().catch(() => {}); cargarHoy().catch(() => {});
+    cargarResumen().catch(() => {}); cargarHoy().catch(() => {}); if (HIST.mes) cargarHist(HIST.mes);
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
   finally { $('btnCfGuardar').disabled = false; }
 });
@@ -1148,6 +1231,7 @@ $('btnEgGuardar').addEventListener('click', async () => {
   // Lo último que se vio, al instante; enseguida se actualiza con lo del servidor
   try { const c = JSON.parse(guardado.leer('mizona_resumen') || 'null'); if (c && c.s === SESION.slice(-12) && c.d && !DATOS) { DATOS = c.d; pintarTodo(); } } catch (e) {}
   cargarHoy().catch((e) => { $('estadoF').textContent = e.message; });
+  if (location.hash === '#ausencias') cargarJust();
   try { await cargarResumen(); } catch (e) { toast(e.message); }
 })();
 window.addEventListener('pageshow', (e) => { if (e.persisted) { cargarHoy().catch(() => {}); cargarResumen().catch(() => {}); } });
