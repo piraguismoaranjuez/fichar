@@ -375,12 +375,12 @@
     <div class="fila2" id="cfCampos"><div id="cfCajaTipo"><label>Tipo</label><select id="cfTipo">
       <option value="entrada">Entrada</option><option value="inicio_pausa">Inicio de pausa</option><option value="fin_pausa">Fin de pausa</option><option value="salida">Salida</option></select></div>
       <div><label id="cfEtqHora">Hora</label><input type="time" id="cfHora"></div></div>
-    <div id="cfCajaSalida" class="oculto"><label>Hora de salida (si ya la sabes)</label><input type="time" id="cfHoraSal">
-      <p class="nota" style="margin:6px 0 0">Así se guarda la jornada completa de una vez. Si la dejas vacía, solo se añade la entrada.</p></div>
+    <div id="cfCajaSalida" class="oculto"><label id="cfEtqSal">Hora de salida (si ya la sabes)</label><input type="time" id="cfHoraSal">
+      <p class="nota" style="margin:6px 0 0" id="cfNotaSal">Así se guarda la jornada completa de una vez. Si la dejas vacía, solo se añade la entrada.</p></div>
     <label id="cfCajaClub" style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--tinta)">
       <input type="checkbox" id="cfClub" style="width:22px;height:22px;flex:none"> Ubicación: Club Escuela de Piragüismo Aranjuez</label>
     <label>Motivo (obligatorio)</label>
-    <div class="motivosRap" id="cfRap"><button type="button">Se me olvidó fichar</button><button type="button">Fiché a una hora equivocada</button><button type="button">La app no funcionaba</button><button type="button">Fiché dos veces</button></div>
+    <div class="motivosRap" id="cfRap"><button type="button">Se me olvidó fichar</button><button type="button">Fiché a una hora equivocada</button><button type="button">La app no funcionaba</button><button type="button">Fiché dos veces</button><button type="button">Se me olvidó la pausa</button></div>
     <textarea id="cfMotivo" rows="2" maxlength="500"></textarea>
     <div class="msg" id="msgCf"></div>
     <div class="acciones"><button class="bAzul" id="btnCfGuardar">Guardar</button><button class="bLinea" style="margin:0" id="btnCfVolver">Cancelar</button></div>
@@ -1157,10 +1157,15 @@ function abrirFormCf(accion, f) {
   $('btnCfGuardar').textContent = accion === 'quitar' ? 'Quitar fichaje' : 'Guardar';
   $('cfForm').classList.remove('oculto'); $('cfAcciones').classList.add('oculto');
 }
-// Al añadir una entrada, se puede poner también la salida
+// Al añadir una entrada se puede poner también la salida, y al añadir un inicio de pausa, su fin
+// (así una pausa olvidada se puede añadir aunque el día ya tenga la salida)
 function verSalidaCf() {
-  const si = CF.accion === 'anadir' && $('cfTipo').value === 'entrada';
-  $('cfCajaSalida').classList.toggle('oculto', !si); $('cfEtqHora').textContent = si ? 'Hora de entrada' : 'Hora';
+  const t = $('cfTipo').value, ent = t === 'entrada', pau = t === 'inicio_pausa', si = CF.accion === 'anadir' && (ent || pau);
+  $('cfCajaSalida').classList.toggle('oculto', !si);
+  $('cfEtqHora').textContent = si ? (ent ? 'Hora de entrada' : 'Inicio de la pausa') : 'Hora';
+  $('cfEtqSal').textContent = pau ? 'Fin de la pausa' : 'Hora de salida (si ya la sabes)';
+  $('cfNotaSal').textContent = pau ? 'Así se guarda la pausa completa de una vez. Si la dejas vacía, solo se añade el inicio.'
+    : 'Así se guarda la jornada completa de una vez. Si la dejas vacía, solo se añade la entrada.';
 }
 $('cfTipo').addEventListener('change', verSalidaCf);
 function cerrarFormCf() { $('cfForm').classList.add('oculto'); $('cfAcciones').classList.remove('oculto'); CF.accion = null; CF.f = null; }
@@ -1181,10 +1186,12 @@ $('btnCfGuardar').addEventListener('click', async () => {
   $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
   try {
     // Ojo: «accion» es el nombre de la petición (fichajes); el tipo de cambio va en «cambio»
-    const conSalida = CF.accion === 'anadir' && $('cfTipo').value === 'entrada' && $('cfHoraSal').value;
-    if (conSalida && $('cfHoraSal').value <= $('cfHora').value) throw new Error('La salida tiene que ser después de la entrada.');
+    const tipoCf = $('cfTipo').value, conFin = CF.accion === 'anadir' && (tipoCf === 'entrada' || tipoCf === 'inicio_pausa') && $('cfHoraSal').value;
+    if (conFin && $('cfHoraSal').value <= $('cfHora').value)
+      throw new Error(tipoCf === 'entrada' ? 'La salida tiene que ser después de la entrada.' : 'El fin de la pausa tiene que ser después del inicio.');
+    const fin = conFin ? $('cfHoraSal').value : '';
     const r = await api('fichajes', { op: 'corregir', fecha: CF.fecha, cambio: CF.accion, id: CF.f ? CF.f.id : null,
-      tipo: $('cfTipo').value, hora: $('cfHora').value, horaSalida: conSalida ? $('cfHoraSal').value : '', motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
+      tipo: tipoCf, hora: $('cfHora').value, horaFin: fin, horaSalida: tipoCf === 'entrada' ? fin : '', motivo: $('cfMotivo').value, enClub: $('cfClub').checked });
     cerrarFormCf(); pintarDiaCf(r); toast('Corrección guardada');
     cargarResumen().catch(() => {}); cargarHoy().catch(() => {}); if (HIST.mes) cargarHist(HIST.mes);
   } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
