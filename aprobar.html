@@ -77,7 +77,7 @@
 </style>
 </head>
 <body>
-<header><a href="index.html">‹ CEPA</a><b>Aprobar ausencias</b></header>
+<header><a href="index.html">‹ CEPA</a><b>Aprobar ausencias y cambios</b></header>
 <main>
   <div class="msg" id="msg">Cargando…</div>
   <div id="lista"></div>
@@ -118,7 +118,7 @@ function entrarConEnlace() {
 async function api(accion, datos) {
   let r;
   try { r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ accion, sesion: SESION }, datos || {})) }); }
-  catch (e) { throw new Error(accion === 'resolverAusencia' ? 'No se ha podido confirmar si el cambio se ha guardado. Recarga y compruébalo antes de repetirlo.' : 'No se ha podido conectar con el club.'); }
+  catch (e) { throw new Error(/^resolver/.test(accion) ? 'No se ha podido confirmar si el cambio se ha guardado. Recarga y compruébalo antes de repetirlo.' : 'No se ha podido conectar con el club.'); }
   if (!r.ok) throw new Error('No se ha podido conectar con el club.');
   const j = await r.json();
   if (!j.ok) {
@@ -132,28 +132,33 @@ const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto'
 const fecha = (f) => { const [a, m, d] = f.split('-'); return Number(d) + ' de ' + MESES[Number(m) - 1] + (Number(a) === new Date().getFullYear() ? '' : ' de ' + a); };
 const cuando = (a) => (a.hasta !== a.desde ? fecha(a.desde) + ' – ' + fecha(a.hasta) : fecha(a.desde)) + ' · ' +
   (a.horas ? String(a.horas).replace('.', ',') + ' h (' + a.hora_desde + '–' + a.hora_hasta + ')' : a.dias + (Number(a.dias) === 1 ? ' día' : ' días'));
-let LISTA = [], ACT = null;
+let LISTA = [], CAMBIOS = [], ACT = null;
+const cambioTxt = (c) => `Trabajar el ${fecha(c.fechaNueva)} (${c.inicioNuevo}–${c.finNuevo}) en lugar del ${fecha(c.fechaOriginal)} (${c.inicioOriginal}–${c.finOriginal}) · ${String(c.horas).replace('.', ',')} h`;
 
-function pintar(l) {
-  LISTA = l || [];
-  $('lista').innerHTML = LISTA.map((a) => `<div class="aviso"><div class="cab"><b>${esc(a.nombre)}</b><span class="num">${esc(a.tipoTexto)}</span></div>
+function pintar(l, cambios) {
+  LISTA = l || []; CAMBIOS = cambios || [];
+  const htmlCambios = CAMBIOS.map((c) => `<div class="aviso"><div class="cab"><b>${esc(c.nombre)}</b><span class="num">Cambio de día</span></div>
+    <div class="obs">${esc(cambioTxt(c))}</div><div class="dato">«${esc(c.motivo)}»</div>
+    <div class="acciones"><button class="prin" data-r="aprobada" data-c="1" data-id="${c.id}" style="flex:1;padding:11px">Aprobar</button><button class="peligro" data-r="rechazada" data-c="1" data-id="${c.id}" style="flex:1;padding:11px">Rechazar</button></div></div>`).join('');
+  $('lista').innerHTML = (htmlCambios ? '<h3 style="margin:4px 0 10px">Cambios de día</h3>' + htmlCambios + (LISTA.length ? '<h3 style="margin:18px 0 10px">Ausencias</h3>' : '') : '') + LISTA.map((a) => `<div class="aviso"><div class="cab"><b>${esc(a.nombre)}</b><span class="num">${esc(a.tipoTexto)}</span></div>
     <div class="obs">${esc(cuando(a))}</div>
     ${a.comentario ? `<div class="dato">«${esc(a.comentario)}»</div>` : ''}${a.justificante ? '<span class="chip azul">📎 Ha enviado un justificante</span>' : ''}
     <div class="acciones"><button class="prin" data-r="aprobada" data-id="${a.id}" style="flex:1;padding:11px">Aprobar</button><button class="peligro" data-r="rechazada" data-id="${a.id}" style="flex:1;padding:11px">Rechazar</button></div></div>`).join('')
-    || '<p class="vacio">No hay solicitudes pendientes.</p>';
+    || (htmlCambios ? '' : '<p class="vacio">No hay solicitudes pendientes.</p>');
 }
 async function cargar() {
   $('msg').className = 'msg'; $('msg').textContent = 'Cargando…';
-  try { pintar((await api('aprobaciones')).porAprobar); $('msg').textContent = ''; }
+  try { const r = await api('aprobaciones'); pintar(r.porAprobar, r.cambios); $('msg').textContent = ''; }
   catch (e) { $('lista').innerHTML = ''; $('msg').textContent = e.message; $('msg').className = 'msg error'; }
 }
 $('btnRecargar').addEventListener('click', (ev) => { ev.preventDefault(); cargar(); });
 $('lista').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-r]'); if (!b) return;
-  const a = LISTA.find((x) => String(x.id) === b.dataset.id), si = b.dataset.r === 'aprobada';
-  ACT = { id: a.id, estado: b.dataset.r };
-  $('dTitulo').textContent = (si ? 'Aprobar' : 'Rechazar') + ' la solicitud de ' + a.nombre;
-  $('dSub').textContent = a.tipoTexto + ' · ' + cuando(a);
+  const esCambio = !!b.dataset.c, si = b.dataset.r === 'aprobada';
+  const a = (esCambio ? CAMBIOS : LISTA).find((x) => String(x.id) === b.dataset.id);
+  ACT = { id: a.id, estado: b.dataset.r, cambio: esCambio };
+  $('dTitulo').textContent = (si ? 'Aprobar' : 'Rechazar') + (esCambio ? ' el cambio de día de ' : ' la solicitud de ') + a.nombre;
+  $('dSub').textContent = esCambio ? cambioTxt(a) + (si ? '. Al aprobarlo, su turno se mueve solo a ese día.' : '. Su turno seguirá como estaba.') : a.tipoTexto + ' · ' + cuando(a);
   $('dResp').value = ''; $('dMsg').textContent = ''; $('dMsg').className = 'msg';
   $('dOk').textContent = si ? 'Aprobar' : 'Rechazar'; $('dOk').className = si ? 'prin' : 'peligro';
   $('dlg').showModal();
@@ -163,9 +168,10 @@ $('dCancelar').addEventListener('click', () => $('dlg').close());
 $('dOk').addEventListener('click', async () => {
   $('dOk').disabled = $('dCancelar').disabled = true; $('dMsg').className = 'msg'; $('dMsg').textContent = 'Guardando…';
   try {
-    const r = await api('resolverAusencia', { id: ACT.id, estado: ACT.estado, respuesta: $('dResp').value });
-    $('dlg').close(); pintar(r.porAprobar);
-    $('msg').className = 'msg ok'; $('msg').textContent = (ACT.estado === 'aprobada' ? 'Aprobada.' : 'Rechazada.') + ' Se le avisa por correo.';
+    const r = await api(ACT.cambio ? 'resolverCambioTurno' : 'resolverAusencia', { id: ACT.id, estado: ACT.estado, respuesta: $('dResp').value });
+    $('dlg').close(); pintar(r.porAprobar, r.cambios);
+    $('msg').className = 'msg ok'; $('msg').textContent = (ACT.cambio ? (ACT.estado === 'aprobada' ? 'Cambio aprobado: su turno ya está movido.' : 'Cambio rechazado.')
+      : (ACT.estado === 'aprobada' ? 'Aprobada.' : 'Rechazada.')) + ' Se le avisa por correo.';
   } catch (e) { $('dMsg').className = 'msg error'; $('dMsg').textContent = e.message; }
   finally { $('dOk').disabled = $('dCancelar').disabled = false; }
 });
