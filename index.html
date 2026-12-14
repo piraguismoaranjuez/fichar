@@ -73,6 +73,8 @@
   .cierre .sem div { display: flex; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cierre .sem div > span:first-child { color: var(--suave); flex: none; width: 52px; }
   .cierre .nadie { color: #a33b2b; }
+  .cerrado { background: #fbeceb; border: 1px solid #f0c9c4; color: #7a2a1f; border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; font-size: 15px; line-height: 1.45; }
+  .cerrado b { display: block; font-size: 16px; margin-bottom: 2px; } .cerrado div + div { margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -133,6 +135,7 @@
 
     <div class="caja oculto" id="sinModulos">Todavía no tienes ningún apartado asignado. Habla con el club.</div>
 
+    <div id="bloqueCierres" class="oculto"></div>
     <div id="bloquePublicos"></div>
 
     <div id="bloqueTurnos" class="oculto"><h2>Mis próximos turnos</h2><div id="listaTurnos"></div></div>
@@ -300,6 +303,16 @@ async function cargar() {
   }
   recuerdo.poner('inicio', d);
   pintarInicio(d);
+  cargarCierres();
+}
+// Días en que la instalación está cerrada (los programa el club en el panel → Calendario). v33, SQL 51
+async function cargarCierres() {
+  try { const r = await rpc('app_cierres', { p_sesion: SESION }); if (r && r.ok) pintarCierres(r.cierres || []); } catch (e) { /* sin SQL 51 no se muestra */ }
+}
+function pintarCierres(l) {
+  const f = (x) => { const d = new Date(x + 'T12:00:00'); return `${DIAS_S[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES_S[d.getMonth()]}`; };
+  $('bloqueCierres').classList.toggle('oculto', !l.length);
+  $('bloqueCierres').innerHTML = l.length ? `<div class="cerrado"><b>🔒 Instalación cerrada</b>${l.map((c) => `<div>${c.desde === c.hasta ? f(c.desde) : f(c.desde) + ' – ' + f(c.hasta)}: ${esc(c.titulo)}${c.nota ? ' · ' + esc(c.nota) : ''}</div>`).join('')}</div>` : '';
 }
 function pintarInicio(d) {
   $('inicio').classList.remove('oculto');
