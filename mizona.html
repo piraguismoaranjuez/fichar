@@ -237,7 +237,9 @@
 <section class="vista oculto" id="v-control">
   <div class="cabBlanca"><button class="volver" data-ir="inicio" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1>Control horario</h1></div>
   <div class="pag">
-    <button type="button" class="bAzul" id="btnCorregirF" style="width:100%;margin:0 0 16px">✎ Añadir o corregir fichajes</button>
+    <button type="button" class="bAzul" id="btnCorregirF" style="width:100%;margin:0 0 10px">✎ Añadir o corregir fichajes</button>
+    <button type="button" class="bLinea" id="btnCambioDia" style="width:100%;margin:0 0 16px">⇄ Cambiar un día de turno</button>
+    <div id="cajaCierresMZ" class="oculto"></div>
     <div class="resSemana">
       <div><b id="hSemana">–</b><span>esta semana</span></div>
       <div><b id="hContrato">–</b><span>de contrato a la semana</span></div>
@@ -365,6 +367,25 @@
   <p class="nota">Se guarda la hora real a la que fichas. El club verá el motivo.</p>
 </div></div>
 
+<!-- Hoja para cambiar un día de turno (v33) -->
+<div class="modal oculto" id="modalCambio"><div class="sheet">
+  <h2>Cambiar un día de turno</h2>
+  <p class="nota" style="margin-top:0">Para trabajar otro día en lugar de uno de tus turnos. Tienen que ser <b>las mismas horas</b> y <b>dentro del mismo mes</b>:
+    así al final de mes te salen las mismas horas. Lo aprueba el club y, al aprobarlo, tu turno se cambia solo y fichas ese día con normalidad.
+    Si el cambio ya lo hiciste (trabajaste otro día), pídelo igual: queda en regla.</p>
+  <label>Turno que no vas a hacer (o que no hiciste)</label><select id="caTurno"></select>
+  <label>Día en que lo trabajas</label><input type="date" id="caFecha">
+  <div class="fila2"><div><label>De</label><input type="time" id="caInicio"></div><div><label>A</label><input type="time" id="caFin"></div></div>
+  <p class="nota" id="caHoras" style="margin:6px 0 0"></p>
+  <label>Motivo (obligatorio)</label>
+  <div class="motivosRap" id="caRap"><button type="button">Cambio con un compañero</button><button type="button">Ese día no hubo grupo</button><button type="button">Me lo ha pedido el club</button><button type="button">Competición o viaje</button></div>
+  <textarea id="caMotivo" rows="2" maxlength="500"></textarea>
+  <div class="msg" id="msgCa"></div>
+  <div class="acciones"><button class="bAzul" id="btnCaEnviar">Pedir el cambio</button><button class="bLinea" style="margin:0" id="btnCaCerrar">Cerrar</button></div>
+  <div class="etq" style="margin-top:18px">Mis cambios de día</div>
+  <ul class="lista" id="caLista"></ul>
+</div></div>
+
 <!-- Hoja para añadir o corregir fichajes -->
 <div class="modal oculto" id="modalCorr"><div class="sheet">
   <h2>Añadir o corregir fichajes</h2>
@@ -433,7 +454,7 @@ let JUST = null;   // justificantes ya enviados: { id de la ausencia: cuántos }
 // Motivos que no dicen nada («Zzzzzz», «asdfgh»…). Igual que motivoMalo_ en Api.gs: si se cambia una, cambiar la otra.
 function motivoMalo(t) {
   const s = String(t || '').trim();
-  if (s.length < 5) return 'Escribe el motivo (al menos 5 letras).';
+  if (s.length < 5) return 'Falta el motivo: el club tiene que saber por qué se cambia el fichaje. Escribe al menos 5 letras o toca uno de los motivos rápidos.';
   const l = s.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
   if (l.length < 4 || new Set(l).size < 3 || !/[aeiou]/.test(l) || /(.)\1{3,}/.test(l) || /^(.{1,4})\1{2,}$/.test(l) ||
       /^(asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|zxcv|xcvb|cvbn|abcd)/.test(l)) return 'Explica el motivo con palabras, por ejemplo: «Se me olvidó fichar».';
@@ -443,11 +464,19 @@ function motivoMalo(t) {
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('oculto'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('oculto'), 3500); }
 
 // ---------- Conexiones ----------
+// Sin cobertura o con el servidor caído: se explica qué pasa y qué hacer (nada se ha guardado)
+const SIN_CONEXION = 'No hay conexión con el club: tu móvil no tiene cobertura o internet en este momento, o el servidor tarda en contestar. ' +
+  'No se ha guardado nada. Comprueba los datos o el wifi y vuelve a intentarlo.';
+const FALLO_SERVIDOR = 'No es culpa tuya: el servidor del club no ha contestado bien y no se ha guardado nada. Espera un minuto y vuelve a intentarlo; si sigue, avisa al club.';
+async function conectar(url, op) {
+  try { return await fetch(url, op); }
+  catch (e) { throw new Error(navigator.onLine === false ? 'Tu móvil no tiene conexión a internet ahora mismo. No se ha guardado nada: conéctate (datos o wifi) y vuelve a intentarlo.' : SIN_CONEXION); }
+}
 async function rpc(nombre, datos) {
   const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
   if (SUPABASE_KEY.startsWith('eyJ')) cab.Authorization = 'Bearer ' + SUPABASE_KEY;
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cab, body: JSON.stringify(datos) });
-  if (!r.ok) { const e = new Error('No se ha podido conectar (' + r.status + ')'); e.status = r.status; throw e; }
+  const r = await conectar(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cab, body: JSON.stringify(datos) });
+  if (!r.ok) { const e = new Error(FALLO_SERVIDOR + ' (código ' + r.status + ')'); e.status = r.status; throw e; }
   return r.json();
 }
 // Lectura rápida: directa a Supabase (SQL 43). Si esa función aún no está instalada, se pide a Apps Script como antes.
@@ -459,9 +488,9 @@ async function leer(funcion, accion) {
   return j;
 }
 async function api(accion, datos) {
-  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ accion, sesion: SESION }, datos || {})) });
-  if (!r.ok) throw new Error('No se ha podido conectar con el club');
-  const j = await r.json();
+  const r = await conectar(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ accion, sesion: SESION }, datos || {})) });
+  if (!r.ok) throw new Error(FALLO_SERVIDOR + ' (código ' + r.status + ')');
+  let j; try { j = await r.json(); } catch (e) { throw new Error(FALLO_SERVIDOR); }
   if (!j.ok) {
     if (j.error === 'SESION' && accion !== 'entrar') { SESION = null; guardado.poner('mizona_sesion', null); await entrar(); return api(accion, datos); }
     throw new Error(j.error);
@@ -474,7 +503,7 @@ function entrar() {
   location.replace('index.html');
   return new Promise(() => {});
 }
-async function cargarResumen() { DATOS = await leer('mizona_resumen', 'resumen'); pintarTodo(); }
+async function cargarResumen() { DATOS = await leer('mizona_resumen', 'resumen'); pintarTodo(); cargarCierresMZ(); }
 
 // ---------- Navegación (#perfil, #control, #ausencias…) ----------
 const VISTAS = ['inicio', 'perfil', 'control', 'ausencias', 'nominas', 'documentos', 'gastos'];
@@ -591,10 +620,13 @@ async function fichar(tipo) {
       $('avisoF').textContent = 'Registrando…';
       r = await rpc('fichar_sesion', Object.assign({ p_motivo: motivo }, datos));
     }
-    if (!r.ok) throw new Error(r.error);
+    if (!r.ok) throw Object.assign(new Error(r.error), { explicado: !!r.explicado });
     $('avisoF').textContent = ub ? '' : 'Registrado sin ubicación: revisa el permiso de ubicación del navegador.';
     toast({ entrada: 'Entrada', inicio_pausa: 'Pausa', fin_pausa: 'Vuelta de la pausa', salida: 'Salida' }[tipo] + ' registrada a las ' + fmtHora(r.momento));
-  } catch (e) { $('avisoF').textContent = e.cancelado ? e.message : e.message + '. No se ha registrado: vuelve a intentarlo.'; }
+  } catch (e) {
+    // El mensaje ya dice por qué y qué hacer; a los antiguos (sin explicar) se les añade que no se ha registrado
+    $('avisoF').textContent = e.cancelado || e.explicado || /No se ha guardado|no se ha registrado/i.test(e.message) ? e.message : e.message + '. No se ha registrado: vuelve a intentarlo.';
+  }
   await cargarHoy().catch(() => {});
   document.querySelectorAll('[data-fichar], #bFichar').forEach((b) => (b.disabled = false));
   if (tipo === 'salida') cargarResumen().catch(() => {});
@@ -752,7 +784,7 @@ function apuntarJust(r) { JUST = {}; (r.justificantes || []).forEach((x) => { JU
 async function cargarJust() { if (!SESION) return; try { apuntarJust(await api('justificantes')); } catch (e) { /* sin esto la pantalla funciona igual */ } }
 async function archivoJust(a) {
   if (esPdf(a)) {
-    if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB');
+    if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB y no se puede enviar. Haz una foto de cada página o guarda el PDF con menos calidad.');
     return { mime: 'application/pdf', datos: bytesBase64(await leerBytes(a)) };
   }
   return { mime: 'image/jpeg', datos: fotoJpeg(await cargarFoto(a), 0, 1800, 0.82).url.split(',')[1] };
@@ -786,7 +818,7 @@ $('ausPorHoras').addEventListener('change', ajustarHoras);
 $('ausDesde').addEventListener('change', () => { if (!$('ausHasta').value || $('ausHasta').value < $('ausDesde').value) $('ausHasta').value = $('ausDesde').value; });
 $('btnAusencia').addEventListener('click', async () => {
   const desde = $('ausDesde').value, hasta = $('ausHasta').value || desde, msg = $('msgAus');
-  if (!desde) { msg.textContent = 'Elige las fechas.'; msg.className = 'msg error'; return; }
+  if (!desde) { msg.textContent = 'Faltan las fechas: elige el día de inicio y el de fin.'; msg.className = 'msg error'; return; }
   $('btnAusencia').disabled = true; msg.textContent = 'Enviando…'; msg.className = 'msg';
   try {
     const arch = llevaJust($('ausTipo').value) && $('ausArchivo').files[0];
@@ -1049,7 +1081,7 @@ $('gArchivo').addEventListener('change', async () => {
   const a = archivos[0]; GASTO = null; FOTO = null; GIRO = 0; PDF_SUELTO = null; $('gVista').classList.add('oculto'); $('gGiro').classList.add('oculto');
   try {
     if (esPdf(a)) {
-      if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB');
+      if (a.size > 8 * MB) throw new Error('El PDF pesa más de 8 MB y no se puede enviar. Haz una foto de cada página o guarda el PDF con menos calidad.');
       PDF_SUELTO = { tipo: 'pdf', nombre: a.name || 'documento.pdf', bytes: await leerBytes(a) };
       GASTO = gastoDe(PDF_SUELTO); $('msgGasto').textContent = 'PDF listo para enviar.';
     } else {
@@ -1177,12 +1209,83 @@ $('btnCfAnadir').addEventListener('click', () => abrirFormCf('anadir'));
 $('btnCfVolver').addEventListener('click', cerrarFormCf);
 $('btnCfCerrar').addEventListener('click', () => $('modalCorr').classList.add('oculto'));
 $('btnCorregirF').addEventListener('click', () => abrirCorreccion());
+
+// ---------- Cambiar un día de turno (v33) ----------
+let CA = { turnos: [] };
+const minDe = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const hDe = (m) => `${dos(Math.floor(m / 60))}:${dos(m % 60)}`;
+const fCa = (ymd) => { const d = new Date(ymd + 'T12:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + fechaLarga(ymd); };
+async function abrirCambio() {
+  $('modalCambio').classList.remove('oculto'); $('msgCa').textContent = ''; $('msgCa').className = 'msg'; $('caMotivo').value = '';
+  $('caTurno').innerHTML = '<option>Cargando…</option>'; $('caLista').innerHTML = '';
+  try { pintarCambio(await api('cambiosTurno')); } catch (e) { $('msgCa').textContent = e.message; $('msgCa').className = 'msg error'; }
+}
+function pintarCambio(r) {
+  CA.turnos = (r.turnos || []).filter((t) => !t.pendiente);
+  $('caTurno').innerHTML = CA.turnos.length ? CA.turnos.map((t) => `<option value="${t.id}">${esc(fCa(t.fecha))} · ${esc(t.inicio + '–' + t.fin)} · ${esc(t.nombre)}</option>`).join('')
+    : '<option value="">No tienes turnos con horas que se puedan cambiar</option>';
+  ponerTurnoCa();
+  const est = { pendiente: 'Pendiente', aprobada: 'Aprobado', rechazada: 'Rechazado', anulada: 'Anulado' };
+  $('caLista').innerHTML = (r.cambios || []).length ? r.cambios.map((c) => `<li><span><b style="font-weight:600">${esc(fCa(c.fechaNueva))} ${esc(c.inicioNuevo + '–' + c.finNuevo)}</b>
+      <span class="sub">en lugar del ${esc(fCa(c.fechaOriginal))} (${esc(c.inicioOriginal + '–' + c.finOriginal)}) · «${esc(c.motivo)}»${c.respuesta ? ' · Respuesta: ' + esc(c.respuesta) : ''}</span></span>
+      <span class="dcha"><span class="chip ${({ aprobada: 'verde', pendiente: 'ambar', rechazada: 'rojo' })[c.estado] || ''}">${est[c.estado] || c.estado}</span>
+      ${c.estado === 'pendiente' ? `<br><button type="button" class="chip" data-anular-ca="${c.id}" style="border:0;font:inherit;font-size:13px;color:var(--rojo);margin-top:4px">Anular</button>` : ''}</span></li>`).join('')
+    : '<li class="vacio">Todavía no has pedido ningún cambio.</li>';
+  pintarCierresMZ(r.cierres || []);
+}
+function ponerTurnoCa() {
+  const t = CA.turnos.find((x) => String(x.id) === $('caTurno').value);
+  $('btnCaEnviar').disabled = !t;
+  if (!t) { $('caHoras').textContent = ''; return; }
+  const ini = new Date(t.fecha.slice(0, 7) + '-01T12:00:00'), fin = new Date(ini.getFullYear(), ini.getMonth() + 1, 0, 12);
+  $('caFecha').min = t.fecha.slice(0, 7) + '-01'; $('caFecha').max = fin.toLocaleDateString('sv-SE');
+  $('caFecha').value = ''; $('caInicio').value = t.inicio; $('caFin').value = t.fin; horasCa();
+}
+function horasCa() {
+  const t = CA.turnos.find((x) => String(x.id) === $('caTurno').value); if (!t) return;
+  const dur = minDe(t.fin) - minDe(t.inicio);
+  if ($('caInicio').value && document.activeElement === $('caInicio')) $('caFin').value = hDe(Math.min(minDe($('caInicio').value) + dur, 23 * 60 + 59));
+  const nuevo = $('caInicio').value && $('caFin').value ? minDe($('caFin').value) - minDe($('caInicio').value) : 0;
+  const txt = (m) => Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+  $('caHoras').textContent = nuevo === dur ? `✓ ${txt(dur)}, las mismas que el turno.` : `El turno es de ${txt(dur)} y has puesto ${txt(Math.max(nuevo, 0))}: tienen que ser las mismas.`;
+  $('caHoras').style.color = nuevo === dur ? '#1c7a4c' : 'var(--rojo)';
+}
+$('btnCambioDia').addEventListener('click', abrirCambio);
+$('btnCaCerrar').addEventListener('click', () => $('modalCambio').classList.add('oculto'));
+$('caTurno').addEventListener('change', ponerTurnoCa);
+['caInicio', 'caFin'].forEach((x) => $(x).addEventListener('input', horasCa));
+$('caRap').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) $('caMotivo').value = b.textContent; });
+$('btnCaEnviar').addEventListener('click', async () => {
+  const msg = $('msgCa');
+  if (!$('caFecha').value) { msg.textContent = 'Elige el día en que vas a trabajar (o trabajaste) en su lugar.'; msg.className = 'msg error'; return; }
+  if ($('caMotivo').value.trim().length < 5) { msg.textContent = 'Escribe el motivo (o toca uno de los botones de arriba).'; msg.className = 'msg error'; return; }
+  $('btnCaEnviar').disabled = true; msg.textContent = 'Enviando…'; msg.className = 'msg';
+  try {
+    pintarCambio(await api('pedirCambioTurno', { turno_id: Number($('caTurno').value), fecha: $('caFecha').value, inicio: $('caInicio').value, fin: $('caFin').value, motivo: $('caMotivo').value }));
+    $('caMotivo').value = ''; msg.textContent = 'Enviado. Te llegará un correo cuando lo aprueben; hasta entonces tu turno sigue como estaba.'; msg.className = 'msg ok';
+  } catch (e) { msg.textContent = e.message; msg.className = 'msg error'; }
+  finally { $('btnCaEnviar').disabled = false; }
+});
+$('caLista').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-anular-ca]'); if (!b || !confirm('¿Anular este cambio? Tu turno seguirá como estaba.')) return;
+  try { pintarCambio(await api('anularCambioTurno', { id: Number(b.dataset.anularCa) })); toast('Cambio anulado'); }
+  catch (e) { $('msgCa').textContent = e.message; $('msgCa').className = 'msg error'; }
+});
+// Días de instalación cerrada (panel → Calendario), en Control horario
+function pintarCierresMZ(l) {
+  $('cajaCierresMZ').classList.toggle('oculto', !l.length);
+  $('cajaCierresMZ').innerHTML = l.length ? `<div style="background:#fbeceb;border:1px solid #f0c9c4;color:#7a2a1f;border-radius:14px;padding:10px 14px;margin:0 0 16px;font-size:15px;line-height:1.45">
+    <b>🔒 Instalación cerrada</b>${l.map((c) => `<div>${esc(c.desde === c.hasta ? fCa(c.desde) : fCa(c.desde) + ' – ' + fCa(c.hasta))}: ${esc(c.titulo)}${c.nota ? ' · ' + esc(c.nota) : ''}</div>`).join('')}</div>` : '';
+}
+async function cargarCierresMZ() {
+  try { const r = await rpc('app_cierres', { p_sesion: SESION }); if (r && r.ok) pintarCierresMZ(r.cierres || []); } catch (e) { /* sin SQL 51 no se muestra */ }
+}
 ['listaJornadas', 'listaHist'].forEach((x) => $(x).addEventListener('click', (ev) => { const li = ev.target.closest('li[data-dia]'); if (li) abrirCorreccion(li.dataset.dia); }));
 $('btnCfGuardar').addEventListener('click', async () => {
   const msg = $('msgCf');
   const malo = motivoMalo($('cfMotivo').value);
   if (malo) { msg.textContent = malo; msg.className = 'msg error'; return; }
-  if (CF.accion !== 'quitar' && !$('cfHora').value) { msg.textContent = 'Indica la hora.'; msg.className = 'msg error'; return; }
+  if (CF.accion !== 'quitar' && !$('cfHora').value) { msg.textContent = 'Falta la hora: pon a qué hora fue el fichaje.'; msg.className = 'msg error'; return; }
   $('btnCfGuardar').disabled = true; msg.textContent = 'Guardando…'; msg.className = 'msg';
   try {
     // Ojo: «accion» es el nombre de la petición (fichajes); el tipo de cambio va en «cambio»
