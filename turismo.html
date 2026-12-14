@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CEPA">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<title>Turismo · CEPA</title>
+<style>
+  :root { --fondo: #f4f1ea; --tinta: #14232b; --suave: #5d6b72; --linea: #ddd6c8; --azul: #2e5797; --rojo: #a33b2b; --verde: #1f7a5a; --ambar: #b7791f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--linea); padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
+  header a { color: var(--azul); text-decoration: none; font-weight: 600; font-size: 15px; }
+  header b { flex: 1; text-align: center; font-size: 17px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 60px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: #e7e1d5; border-radius: 12px; padding: 3px; margin-bottom: 14px; }
+  .seg button { border: 0; background: none; font: inherit; font-weight: 600; padding: 9px; border-radius: 10px; color: var(--suave); }
+  .seg button.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .cifras div { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 10px 8px; text-align: center; }
+  .cifras b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cifras span { font-size: 12.5px; color: var(--suave); }
+  .cifras .mal b { color: var(--rojo); } .cifras .bien b { color: var(--verde); }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 20px 2px 8px; display: flex; justify-content: space-between; }
+  h2.rojo { color: var(--rojo); }
+  .aviso { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .aviso.fuera { border-left: 4px solid var(--rojo); }
+  .aviso .cab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .aviso .cab b { font-size: 16.5px; }
+  .aviso .num { color: var(--suave); font-size: 13px; white-space: nowrap; }
+  .aviso .obs { margin: 4px 0 6px; }
+  .dato { font-size: 14px; color: var(--suave); display: flex; gap: 6px; margin-top: 2px; }
+  .dato b { color: var(--tinta); font-weight: 600; }
+  .chip { display: inline-block; font-size: 12.5px; border-radius: 99px; padding: 1px 9px; background: #eee9df; margin: 6px 4px 0 0; }
+  .chip.urgente, .chip.rojo { background: #f8e6e2; color: var(--rojo); } .chip.alta { background: #f6e8cf; color: #8a5a12; }
+  .chip.verde { background: #dcefe6; color: var(--verde); } .chip.azul { background: #e3ecfa; color: var(--azul); } .chip.gris { background: #eee; color: #777; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .acciones button { border: 1px solid var(--linea); background: #fff; color: var(--azul); font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 7px 11px; }
+  .acciones button.prin { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .acciones button.peligro { color: var(--rojo); }
+  .vacio { text-align: center; color: var(--suave); padding: 24px 10px; }
+  .oculto { display: none !important; }
+  .msg { min-height: 20px; margin: 8px 0; font-size: 15px; } .msg.error { color: var(--rojo); } .msg.ok { color: var(--verde); }
+  .buscar { display: flex; gap: 6px; margin-bottom: 12px; }
+  input, textarea, select { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); }
+  textarea { min-height: 80px; resize: vertical; }
+  .buscar button, button.grande { border: 0; background: var(--azul); color: #fff; font: inherit; font-weight: 650; border-radius: 12px; padding: 0 16px; }
+  button.grande { width: 100%; padding: 14px; margin-top: 14px; }
+  button[disabled] { opacity: .5; }
+  .enlaces { display: flex; flex-direction: column; gap: 8px; margin-top: 26px; }
+  .enlaces a { display: block; background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; color: var(--azul); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .enlaces small { display: block; color: var(--suave); font-weight: 400; }
+  .nuevo { width: 100%; border: 1px dashed var(--azul); background: none; color: var(--azul); font: inherit; font-weight: 650; border-radius: 14px; padding: 12px; margin-bottom: 4px; }
+  details summary { cursor: pointer; color: var(--azul); font-size: 14px; margin-top: 8px; }
+  .hist { margin: 8px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--linea); font-size: 14px; }
+  .hist div { margin: 0 0 8px; } .hist small { color: var(--suave); display: block; }
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(480px, 94vw); max-height: 90vh; }
+  dialog::backdrop { background: rgba(20, 35, 43, .45); }
+  dialog form { padding: 18px; overflow-y: auto; max-height: 90vh; }
+  dialog h3 { margin: 0 0 4px; font-size: 18px; }
+  dialog .sub { color: var(--suave); font-size: 14px; margin: 0 0 6px; }
+  dialog label { display: block; font-weight: 600; font-size: 14.5px; margin: 12px 0 5px; }
+  dialog label.check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  dialog label.check input { width: 20px; height: 20px; margin: 0; }
+  dialog .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog .dos label { margin-top: 12px; }
+  dialog .pie { display: flex; gap: 8px; margin-top: 16px; }
+  dialog .pie button { flex: 1; font: inherit; font-weight: 650; border-radius: 12px; padding: 12px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); }
+  dialog .pie button.prin { background: var(--azul); border-color: var(--azul); color: #fff; }
+  dialog .pie button.peligro { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .lectura { background: #e3ecfa; color: var(--azul); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; }
+  .semana { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .semana b { font-size: 17px; text-align: center; flex: 1; }
+  .semana button { border: 1px solid var(--linea); background: #fff; font: inherit; font-weight: 600; border-radius: 10px; padding: 7px 12px; color: var(--azul); }
+  .botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  .botones button { border: 1px dashed var(--azul); background: none; color: var(--azul); font: inherit; font-weight: 650; border-radius: 14px; padding: 11px 6px; }
+  .dia { margin-top: 18px; } .dia.hoy h2 { color: var(--azul); }
+  .hueco { display: flex; gap: 10px; align-items: flex-start; }
+  .hueco .hora { width: 54px; flex: none; font-weight: 650; font-variant-numeric: tabular-nums; padding-top: 12px; font-size: 15px; }
+  .hueco .hora small { display: block; color: var(--suave); font-weight: 400; font-size: 12.5px; }
+  .hueco .cont { flex: 1; min-width: 0; }
+  .libre { border: 1px dashed var(--linea); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; color: var(--suave); background: #fbfaf6; }
+  .libre button { border: 0; background: none; font: inherit; font-weight: 650; color: var(--azul); padding: 4px 6px; }
+  .libre button.quitar { color: var(--suave); font-weight: 400; }
+  .aviso.anulada, .aviso.no_vino { opacity: .6; }
+  .chips7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .chips7 label { margin: 0 !important; border: 1px solid var(--linea); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 600; font-size: 14px; }
+  .chips7 input { display: none; }
+  .chips7 label:has(input:checked) { background: #eef2fa; border-color: var(--azul); color: var(--azul); }
+  .tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .tres label { margin-top: 12px !important; }
+  .nota { color: var(--suave); font-size: 13.5px; margin: 6px 0 0; }
+  .seg { grid-template-columns: 1fr 1fr 1fr; }
+  .cifras { grid-template-columns: repeat(4, 1fr); }
+  .cifras b { font-size: 21px; }
+  .estado { font-size: 13.5px; color: var(--suave); margin: -4px 2px 12px; }
+  .estado.mal { color: var(--rojo); }
+  .sesion { background: #fff; border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+  .barra { height: 6px; background: #eee9df; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .barra i { display: block; height: 100%; background: var(--azul); }
+  .linea { display: flex; justify-content: space-between; gap: 8px; font-size: 14.5px; padding: 6px 0; border-top: 1px solid #f0ebe1; }
+  .linea:first-of-type { border-top: 0; }
+  .linea span:last-child { color: var(--suave); white-space: nowrap; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .filtros input { grid-column: 1 / -1; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<header><a href="index.html">‹ CEPA</a><b>Turismo</b><a id="lGestion" href="#" target="_blank" rel="noopener" style="white-space:nowrap">Gestión ↗</a></header>
+<main>
+  <div class="lectura">Solo consulta: es una copia de la hoja de reservas. Para abrir días, cambiar reservas o marcar cupones, usa <b>Gestión ↗</b> (arriba) como siempre.</div>
+  <div class="estado" id="estado"></div>
+  <div class="seg" id="seg"><button data-v="proximas" class="on">Próximas</button><button data-v="groupon">Groupon</button><button data-v="plataformas">Plataformas</button></div>
+  <div class="cifras" id="cifras"></div>
+  <div class="msg" id="msg">Cargando…</div>
+  <div id="vista"></div>
+</main>
+
+<script>
+// ====== CONFIGURACIÓN (la misma que index.html) ======
+const SUPABASE_URL = "https://jwxcwypuvqzzjtljhlhz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_oroyxAbhQmwyRjRmUZ92Jg_7nmSYGd8";
+// Gestión de turismo (Apps Script, hoja «Turismo CEPA · Reservas»): es donde se cambian las cosas
+const URL_GESTION = "https://script.google.com/macros/s/AKfycbyXJuSQsj_sp-rwuPxm5u0m02Yu8kUxYDDw3EjZ3ABZYL5WIqeKltLoHGIHr8rvKSCovw/exec?vista=gestion";
+// =====================================================
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const guardado = {
+  leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  poner(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+};
+let SESION = guardado.leer('mizona_sesion');
+// Sin sesión válida: se vuelve al inicio de CEPA, que activa el móvil con el código por correo
+function entrarConEnlace() {
+  guardado.poner('mizona_sesion', null);
+  location.replace('index.html');
+  return new Promise(() => {});
+}
+async function turismo() {
+  const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (SUPABASE_KEY.startsWith('eyJ')) cab.Authorization = 'Bearer ' + SUPABASE_KEY;
+  let r;
+  try { r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/turismo_app`, { method: 'POST', headers: cab, body: JSON.stringify({ p_sesion: SESION }) }); }
+  catch (e) { throw new Error('No se ha podido conectar con el club.'); }
+  if (r.status === 404) throw new Error('Turismo todavía no está instalado en el servidor.');
+  if (!r.ok) throw new Error('No se ha podido conectar con el club.');
+  const j = await r.json();
+  if (!j.ok) { if (j.error === 'SESION') return entrarConEnlace(); throw new Error(j.error); }
+  return j;
+}
+// Lo último que se vio, para enseñarlo al instante al abrir (solo con la misma sesión)
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const sumar = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fCorta = (f) => f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'sin día';
+const fLarga = (f) => f ? DIAS[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Sin día';
+const euros = (n) => n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const confirmada = (x) => /^confirmada$/i.test(x.estado || '');
+const revisar = (x) => /revisar/i.test(x.estado || '');
+let D = null, VISTA = 'proximas', FILTRO = { q: '', estado: '', canjeado: '', origen: '' };
+
+function msg(t, tipo) { $('msg').textContent = t || ''; $('msg').className = 'msg ' + (tipo || ''); }
+
+function pintarEstado() {
+  const e = $('estado');
+  if (D.errorCopia) { e.className = 'estado mal'; e.textContent = '⚠️ La última copia de la hoja falló (' + D.errorCopia.hora.replace('T', ' ') + '): ' + D.errorCopia.error; return; }
+  if (!D.copia) { e.className = 'estado mal'; e.textContent = '⚠️ Todavía no ha llegado ninguna copia de la hoja.'; return; }
+  const m = D.copia.minutos, viejo = m > 30;
+  e.className = 'estado' + (viejo ? ' mal' : '');
+  e.textContent = (viejo ? '⚠️ ' : '') + 'Copia de la hoja de ' + (m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + plural(m, 'minuto', 'minutos') : 'las ' + D.copia.hora.slice(11) + ' del ' + fCorta(D.copia.hora.slice(0, 10))) +
+    (viejo ? ' (debería ponerse al día cada 10 minutos)' : '') + (D.copia.avisos ? ' · ' + D.copia.avisos : '');
+}
+
+function pintar() {
+  const hoy = D.hoy;
+  pintarEstado();
+  const sesProx = D.sesiones.filter((s) => s.dia >= hoy);
+  const plaProx = D.plataformas.filter((p) => p.dia && p.dia >= hoy && confirmada(p));
+  const sinCanjear = D.reservas.filter((r) => confirmada(r) && !/^s[ií]/i.test(r.canjeado || ''));
+  const porRevisar = D.plataformas.filter(revisar);
+  $('cifras').innerHTML = [[sesProx.length, 'días Groupon'], [sesProx.reduce((t, s) => t + s.personas, 0) + plaProx.reduce((t, p) => t + (p.personas || 0), 0), 'personas próximas'],
+    [sinCanjear.length, 'cupones sin canjear', sinCanjear.length ? 'mal' : ''], [porRevisar.length, 'por revisar', porRevisar.length ? 'mal' : '']]
+    .map(([v, t, k]) => `<div class="${k || ''}"><b>${v}</b><span>${t}</span></div>`).join('');
+  document.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === VISTA));
+  $('vista').innerHTML = VISTA === 'groupon' ? vistaGroupon() : VISTA === 'plataformas' ? vistaPlataformas() : vistaProximas();
+  const q = $('fq'); if (q && FILTRO.foco) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+// ---------- Próximas: cada día con su sesión de Groupon y las reservas de plataformas ----------
+function vistaProximas() {
+  const hoy = D.hoy, dias = {};
+  D.sesiones.filter((s) => s.dia >= hoy).forEach((s) => (dias[s.dia] = dias[s.dia] || { s: [], p: [], r: [] }).s.push(s));
+  D.plataformas.filter((p) => p.dia && p.dia >= hoy && !/cancel/i.test(p.estado || '')).forEach((p) => (dias[p.dia] = dias[p.dia] || { s: [], p: [], r: [] }).p.push(p));
+  D.reservas.filter((r) => r.dia && r.dia >= hoy && confirmada(r)).forEach((r) => (dias[r.dia] = dias[r.dia] || { s: [], p: [], r: [] }).r.push(r));
+  const claves = Object.keys(dias).sort();
+  const revisarHtml = D.plataformas.filter(revisar).length
+    ? `<h2 class="rojo"><span>Por revisar</span><span>${D.plataformas.filter(revisar).length}</span></h2>${D.plataformas.filter(revisar).map(tarjetaPlataforma).join('')}` : '';
+  if (!claves.length) return revisarHtml + '<p class="vacio">No hay días abiertos ni reservas próximas.</p>';
+  return revisarHtml + claves.map((f) => {
+    const x = dias[f], personas = x.s.reduce((t, s) => t + s.personas, 0) + x.p.reduce((t, p) => t + (p.personas || 0), 0);
+    return `<div class="dia ${f === hoy ? 'hoy' : ''}"><h2><span>${fLarga(f)}${f === hoy ? ' · hoy' : ''}</span><span>${plural(personas, 'persona', 'personas')}</span></h2>
+      ${x.s.map((s) => tarjetaSesion(s, x.r.filter((r) => r.hora === s.inicio))).join('')}
+      ${x.r.filter((r) => !x.s.some((s) => s.inicio === r.hora)).map(tarjetaReserva).join('')}
+      ${x.p.map(tarjetaPlataforma).join('')}</div>`;
+  }).join('');
+}
+
+function tarjetaSesion(s, reservas) {
+  const pct = s.plazas ? Math.min(100, Math.round(100 * s.personas / s.plazas)) : 0;
+  return `<div class="sesion">
+    <div class="cab" style="display:flex;justify-content:space-between;gap:8px"><b>Groupon · ${esc(s.inicio)}${s.fin ? '–' + esc(s.fin) : ''}</b><span class="num">${s.personas}/${s.plazas || '?'} plazas</span></div>
+    <div class="barra"><i style="width:${pct}%"></i></div>
+    <div class="dato">${plural(s.adultos, 'adulto', 'adultos')} · ${plural(s.ninos, 'niño', 'niños')} · ${plural(s.reservas, 'reserva', 'reservas')}${s.notas ? ' · ' + esc(s.notas) : ''}</div>
+    ${reservas.length ? `<details><summary>Ver reservas</summary>${reservas.map((r) => `<div class="linea"><span>${esc(r.nombre || 'Sin nombre')} · ${r.adultos || 0}A ${r.ninos || 0}N</span><span class="mono">${esc(r.cupon || '')}</span></div>`).join('')}</details>` : ''}
+  </div>`;
+}
+
+function tarjetaReserva(r) {
+  const canj = /^s[ií]/i.test(r.canjeado || '');
+  const cl = confirmada(r) ? 'azul' : /cancel/i.test(r.estado || '') ? 'gris' : 'alta';
+  return `<div class="aviso">
+    <div class="cab"><b>${esc(r.nombre || 'Sin nombre')}</b><span class="num">${esc(r.id)}</span></div>
+    <div class="dato">📅 <span><b>${fCorta(r.dia)}</b> ${esc(r.hora || '')} · ${plural(r.personas || 0, 'persona', 'personas')} (${plural(r.adultos || 0, 'adulto', 'adultos')}, ${plural(r.ninos || 0, 'niño', 'niños')})</span></div>
+    <div class="dato">🎟️ <span class="mono">${esc(r.cupon || '—')}</span> <span class="mono">· ${esc(r.seguridad || '')}</span></div>
+    ${r.telefono ? `<div class="dato">📞 <span><a href="tel:${esc(r.telefono)}">${esc(r.telefono)}</a></span></div>` : ''}
+    ${r.email ? `<div class="dato">✉️ <span>${esc(r.email)}</span></div>` : ''}
+    ${r.notas ? `<div class="dato">📝 <span>${esc(r.notas)}</span></div>` : ''}
+    <span class="chip ${cl}">${esc(r.estado || 'Sin estado')}</span><span class="chip ${canj ? 'verde' : confirmada(r) ? 'rojo' : 'gris'}">${canj ? 'Canjeado' : 'Sin canjear'}</span>
+  </div>`;
+}
+
+function tarjetaPlataforma(p) {
+  const cl = revisar(p) ? 'rojo' : confirmada(p) ? 'azul' : /cancel/i.test(p.estado || '') ? 'gris' : 'alta';
+  return `<div class="aviso ${revisar(p) ? 'fuera' : ''}">
+    <div class="cab"><b>${esc(p.nombre || 'Sin nombre')}</b><span class="chip ${cl}" style="margin:0">${esc(p.origen || '')} · ${esc(p.estado || '')}</span></div>
+    <div class="dato">📅 <span><b>${fCorta(p.dia)}</b> ${esc(p.hora || '')}${p.personas ? ' · ' + plural(p.personas, 'persona', 'personas') : ''}${p.detalle ? ' (' + esc(p.detalle) + ')' : ''}</span></div>
+    ${p.actividad ? `<div class="dato">🛶 <span>${esc(p.actividad)}</span></div>` : ''}
+    ${p.importe != null ? `<div class="dato">💶 <span>${euros(p.importe)}${p.neto != null ? ' · neto ' + euros(p.neto) : ''}</span></div>` : ''}
+    ${p.referencia ? `<div class="dato">🔖 <span class="mono">${esc(p.referencia)}</span></div>` : ''}
+    ${p.telefono ? `<div class="dato">📞 <span><a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a></span></div>` : ''}
+    ${p.email ? `<div class="dato">✉️ <span>${esc(p.email)}</span></div>` : ''}
+    ${p.idioma && !/espa/i.test(p.idioma) ? `<div class="dato">🌍 <span>${esc(p.idioma)}</span></div>` : ''}
+    ${p.notas ? `<div class="dato">📝 <span>${esc(p.notas)}</span></div>` : ''}
+  </div>`;
+}
+
+const buscar = (txt, q) => !q || txt.toLowerCase().includes(q.toLowerCase());
+function cajaFiltros(selects) {
+  return `<div class="filtros"><input id="fq" type="search" placeholder="Buscar nombre, cupón, referencia, teléfono…" value="${esc(FILTRO.q)}">${selects}</div>`;
+}
+function opciones(nombre, lista, valor) {
+  return `<select data-f="${nombre}">${lista.map(([v, t]) => `<option value="${esc(v)}"${v === valor ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+}
+
+// ---------- Groupon: todas las reservas con cupón ----------
+function vistaGroupon() {
+  const l = D.reservas.filter((r) => (!FILTRO.estado || r.estado === FILTRO.estado)
+    && (!FILTRO.canjeado || (/^s[ií]/i.test(r.canjeado || '') ? 'si' : 'no') === FILTRO.canjeado)
+    && buscar([r.id, r.nombre, r.cupon, r.seguridad, r.telefono, r.email].join(' '), FILTRO.q));
+  const estados = [...new Set(D.reservas.map((r) => r.estado).filter(Boolean))];
+  return cajaFiltros(opciones('estado', [['', 'Todos los estados']].concat(estados.map((e) => [e, e])), FILTRO.estado) +
+      opciones('canjeado', [['', 'Canjeado o no'], ['no', 'Sin canjear'], ['si', 'Canjeado']], FILTRO.canjeado)) +
+    `<h2><span>Reservas con cupón</span><span>${l.length} de ${D.reservas.length}</span></h2>` +
+    (l.map(tarjetaReserva).join('') || '<p class="vacio">Ninguna reserva coincide.</p>');
+}
+
+// ---------- Plataformas: Civitatis, Fever y Holded ----------
+function vistaPlataformas() {
+  const l = D.plataformas.filter((p) => (!FILTRO.origen || p.origen === FILTRO.origen)
+    && buscar([p.nombre, p.referencia, p.telefono, p.email, p.actividad, p.clave].join(' '), FILTRO.q))
+    .sort((a, b) => (revisar(b) - revisar(a)) || String(b.dia || '9999').localeCompare(String(a.dia || '9999')));
+  const origenes = [...new Set(D.plataformas.map((p) => p.origen).filter(Boolean))].sort();
+  return cajaFiltros(opciones('origen', [['', 'Todas las plataformas']].concat(origenes.map((o) => [o, o])), FILTRO.origen)) +
+    `<h2><span>Últimos 60 días y próximas</span><span>${l.length}</span></h2>` +
+    (l.map(tarjetaPlataforma).join('') || '<p class="vacio">Ninguna reserva coincide.</p>') +
+    `<p class="nota">La hoja tiene ${D.totales.plataformas} reservas de plataformas en total; aquí salen las de los últimos 60 días, las próximas y las que están por revisar.</p>`;
+}
+
+$('seg').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; VISTA = b.dataset.v; FILTRO = { q: '', estado: '', canjeado: '', origen: '' }; pintar(); window.scrollTo(0, 0); };
+$('vista').addEventListener('input', (ev) => {
+  if (ev.target.id === 'fq') { FILTRO.q = ev.target.value; FILTRO.foco = true; pintar(); }
+});
+$('vista').addEventListener('change', (ev) => {
+  const f = ev.target.dataset && ev.target.dataset.f; if (!f) return;
+  FILTRO[f] = ev.target.value; FILTRO.foco = false; pintar();
+});
+$('lGestion').href = URL_GESTION;
+
+async function cargar() {
+  const antes = recuerdo.leer('turismo');
+  if (antes && !D) { D = antes; pintar(); msg('Actualizando…'); }   // al instante; enseguida llega lo nuevo
+  try { D = await turismo(); pintar(); msg(''); recuerdo.poner('turismo', D); } catch (e) { msg(e.message, 'error'); }
+}
+
+(async function () {
+  try { if (!SESION) await entrarConEnlace(); await cargar(); }
+  catch (e) { msg(e.message, 'error'); }
+})();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
+</body>
+</html>
