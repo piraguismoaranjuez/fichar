@@ -109,6 +109,24 @@
   .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
   .filtros input { grid-column: 1 / -1; }
   .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; }
+  /* Ordenador: tablas anchas con la cabecera fija */
+  .tabla { background: #fff; border: 1px solid var(--linea); border-radius: 14px; overflow: auto; max-height: calc(100vh - 150px); margin-bottom: 14px; }
+  .tabla table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tabla th { position: sticky; top: 0; z-index: 1; background: #f7f4ee; text-align: left; padding: 0; border-bottom: 1px solid var(--linea); }
+  .tabla th button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; color: var(--suave); padding: 9px 10px; width: 100%; text-align: left; cursor: pointer; white-space: nowrap; }
+  .tabla th button.on { color: var(--azul); }
+  .tabla td { padding: 7px 10px; border-bottom: 1px solid #f0ebe1; vertical-align: top; }
+  .tabla td.fijo { white-space: nowrap; }
+  .tabla td.largo { min-width: 180px; max-width: 320px; color: var(--suave); }
+  .tabla td .chip { margin: 0; white-space: nowrap; }
+  .tabla tbody tr:hover { background: #f3f6fb; }
+  @media (min-width: 900px) {
+    main { max-width: 1600px; }
+    #seg, #cifras { max-width: 760px; }
+    .filtros { grid-template-columns: 2fr 1fr 1fr; } .filtros input { grid-column: auto; }
+    .dia .cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; align-items: start; }
+    .dia .cartas > * { margin: 0; }
+  }
 </style>
 </head>
 <body>
@@ -167,6 +185,41 @@ const fCorta = (f) => f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES',
 const fLarga = (f) => f ? DIAS[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Sin día';
 const euros = (n) => n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+// En pantalla ancha se enseñan tablas (herramienta de ordenador); en el móvil, tarjetas
+const ANCHA = matchMedia('(min-width: 900px)');
+const ORDEN = { groupon: null, plataformas: null, revisar: null };   // null: el orden de siempre, hasta pulsar una cabecera
+const COLS_PLA = [['origen', 'Plataforma'], ['estado', 'Estado'], ['dia', 'Día'], ['hora', 'Hora'], ['nombre', 'Nombre'], ['personas', 'Personas'], ['detalle', 'Detalle'], ['actividad', 'Actividad'],
+  ['importe', 'Importe'], ['neto', 'Neto'], ['telefono', 'Teléfono'], ['email', 'Correo'], ['idioma', 'Idioma'], ['referencia', 'Referencia'], ['notas', 'Notas']];
+const COLS = {
+  groupon: [['id', 'Reserva'], ['dia', 'Día'], ['hora', 'Hora'], ['nombre', 'Nombre'], ['personas', 'Personas'], ['adultos', 'Adultos'], ['ninos', 'Niños'], ['estado', 'Estado'], ['canjeado', 'Canjeado'],
+    ['cupon', 'Cupón'], ['seguridad', 'Seguridad'], ['telefono', 'Teléfono'], ['email', 'Correo'], ['notas', 'Notas']],
+  plataformas: COLS_PLA, revisar: COLS_PLA
+};
+const canjeada = (r) => /^s[ií]/i.test(r.canjeado || '');
+const claseEstado = (x) => revisar(x) ? 'rojo' : confirmada(x) ? 'azul' : /cancel/i.test(x.estado || '') ? 'gris' : 'alta';
+// Los vacíos van siempre al final
+function ordenar(l, que) {
+  const o = ORDEN[que]; if (!o) return l;
+  const vacio = (v) => v == null || v === '';
+  return l.slice().sort((a, b) => { const x = a[o.c], y = b[o.c];
+    return (vacio(x) - vacio(y)) || (vacio(x) ? 0 : o.d * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true }))); });
+}
+function celda(x, c, que) {
+  const v = x[c];
+  if (c === 'dia') return `<td class="fijo"><b>${v ? esc(DIAS[new Date(v + 'T12:00:00Z').getUTCDay()].slice(0, 3) + ' ' + v.split('-').reverse().join('/')) : 'sin día'}</b></td>`;
+  if (c === 'estado') return `<td><span class="chip ${claseEstado(x)}">${esc(v || 'Sin estado')}</span></td>`;
+  if (c === 'canjeado') return `<td><span class="chip ${canjeada(x) ? 'verde' : confirmada(x) ? 'rojo' : 'gris'}">${canjeada(x) ? 'Sí' : 'No'}</span></td>`;
+  if (c === 'importe' || c === 'neto') return `<td class="fijo">${euros(v)}</td>`;
+  if (c === 'telefono') return `<td class="fijo">${v ? `<a href="tel:${esc(v)}">${esc(v)}</a>` : ''}</td>`;
+  if (c === 'notas' || c === 'actividad') return `<td class="largo">${esc(v)}</td>`;
+  return `<td${['cupon', 'seguridad', 'hora', 'id', 'email'].includes(c) ? ' class="fijo"' : ''}>${esc(v)}</td>`;
+}
+function tabla(l, que) {
+  const o = ORDEN[que] || {};
+  return `<div class="tabla"><table><thead><tr>` + COLS[que].map(([c, n]) =>
+    `<th aria-sort="${o.c === c ? (o.d > 0 ? 'ascending' : 'descending') : 'none'}"><button data-tabla="${que}" data-orden="${c}" class="${o.c === c ? 'on' : ''}">${n}${o.c === c ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr></thead><tbody>' +
+    ordenar(l, que).map((x) => '<tr>' + COLS[que].map(([c]) => celda(x, c, que)).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
 const confirmada = (x) => /^confirmada$/i.test(x.estado || '');
 const revisar = (x) => /revisar/i.test(x.estado || '');
 let D = null, VISTA = 'proximas', FILTRO = { q: '', estado: '', canjeado: '', origen: '' };
@@ -206,14 +259,14 @@ function vistaProximas() {
   D.reservas.filter((r) => r.dia && r.dia >= hoy && confirmada(r)).forEach((r) => (dias[r.dia] = dias[r.dia] || { s: [], p: [], r: [] }).r.push(r));
   const claves = Object.keys(dias).sort();
   const revisarHtml = D.plataformas.filter(revisar).length
-    ? `<h2 class="rojo"><span>Por revisar</span><span>${D.plataformas.filter(revisar).length}</span></h2>${D.plataformas.filter(revisar).map(tarjetaPlataforma).join('')}` : '';
+    ? `<h2 class="rojo"><span>Por revisar</span><span>${D.plataformas.filter(revisar).length}</span></h2>${ANCHA.matches ? tabla(D.plataformas.filter(revisar), 'revisar') : D.plataformas.filter(revisar).map(tarjetaPlataforma).join('')}` : '';
   if (!claves.length) return revisarHtml + '<p class="vacio">No hay días abiertos ni reservas próximas.</p>';
   return revisarHtml + claves.map((f) => {
     const x = dias[f], personas = x.s.reduce((t, s) => t + s.personas, 0) + x.p.reduce((t, p) => t + (p.personas || 0), 0);
-    return `<div class="dia ${f === hoy ? 'hoy' : ''}"><h2><span>${fLarga(f)}${f === hoy ? ' · hoy' : ''}</span><span>${plural(personas, 'persona', 'personas')}</span></h2>
+    return `<div class="dia ${f === hoy ? 'hoy' : ''}"><h2><span>${fLarga(f)}${f === hoy ? ' · hoy' : ''}</span><span>${plural(personas, 'persona', 'personas')}</span></h2><div class="cartas">
       ${x.s.map((s) => tarjetaSesion(s, x.r.filter((r) => r.hora === s.inicio))).join('')}
       ${x.r.filter((r) => !x.s.some((s) => s.inicio === r.hora)).map(tarjetaReserva).join('')}
-      ${x.p.map(tarjetaPlataforma).join('')}</div>`;
+      ${x.p.map(tarjetaPlataforma).join('')}</div></div>`;
   }).join('');
 }
 
@@ -273,7 +326,7 @@ function vistaGroupon() {
   return cajaFiltros(opciones('estado', [['', 'Todos los estados']].concat(estados.map((e) => [e, e])), FILTRO.estado) +
       opciones('canjeado', [['', 'Canjeado o no'], ['no', 'Sin canjear'], ['si', 'Canjeado']], FILTRO.canjeado)) +
     `<h2><span>Reservas con cupón</span><span>${l.length} de ${D.reservas.length}</span></h2>` +
-    (l.map(tarjetaReserva).join('') || '<p class="vacio">Ninguna reserva coincide.</p>');
+    (ANCHA.matches && l.length ? tabla(l, 'groupon') : l.map(tarjetaReserva).join('') || '<p class="vacio">Ninguna reserva coincide.</p>');
 }
 
 // ---------- Plataformas: Civitatis, Fever y Holded ----------
@@ -284,7 +337,7 @@ function vistaPlataformas() {
   const origenes = [...new Set(D.plataformas.map((p) => p.origen).filter(Boolean))].sort();
   return cajaFiltros(opciones('origen', [['', 'Todas las plataformas']].concat(origenes.map((o) => [o, o])), FILTRO.origen)) +
     `<h2><span>Últimos 60 días y próximas</span><span>${l.length}</span></h2>` +
-    (l.map(tarjetaPlataforma).join('') || '<p class="vacio">Ninguna reserva coincide.</p>') +
+    (ANCHA.matches && l.length ? tabla(l, 'plataformas') : l.map(tarjetaPlataforma).join('') || '<p class="vacio">Ninguna reserva coincide.</p>') +
     `<p class="nota">La hoja tiene ${D.totales.plataformas} reservas de plataformas en total; aquí salen las de los últimos 60 días, las próximas y las que están por revisar.</p>`;
 }
 
@@ -296,6 +349,11 @@ $('vista').addEventListener('change', (ev) => {
   const f = ev.target.dataset && ev.target.dataset.f; if (!f) return;
   FILTRO[f] = ev.target.value; FILTRO.foco = false; pintar();
 });
+$('vista').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-orden]'); if (!b) return;
+  const q = b.dataset.tabla, o = ORDEN[q]; ORDEN[q] = { c: b.dataset.orden, d: o && o.c === b.dataset.orden ? -o.d : 1 }; FILTRO.foco = false; pintar();
+});
+ANCHA.addEventListener('change', () => { if (D) pintar(); });
 $('lGestion').href = URL_GESTION;
 
 async function cargar() {
