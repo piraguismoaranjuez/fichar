@@ -138,8 +138,6 @@
     <div id="bloqueCierres" class="oculto"></div>
     <div id="bloquePublicos"></div>
 
-    <div id="bloqueTurnos" class="oculto"><h2>Mis próximos turnos</h2><div id="listaTurnos"></div></div>
-
     <div id="bloqueClub" class="oculto">
       <h2 id="tituloClub">Club</h2>
       <div class="rejilla" id="modulosClub"></div>
@@ -329,7 +327,6 @@ function pintarInicio(d) {
   $('bloqueClub').classList.toggle('oculto', !club.length);
   $('modulosClub').innerHTML = club.map((x) => `<a class="mod ancho" href="${esc(x.url || '#')}"${/^https?:/.test(x.url || '') ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 24 24">${x.icono || '<rect x="4" y="4" width="16" height="16" rx="3"/>'}</svg>
     <div><b>${esc(x.nombre)}</b><span>${esc(x.descripcion || '')}</span></div>${x.globo ? `<em class="globo">${Number(x.globo)}</em>` : ''}</a>`).join('');
-  pintarTurnos(d.turnos || []);
   pintarPublicos(d.publicos || []);
   pintarAnuncios(d.anuncios || [], d.anunciosSinLeer);
   $('consejo').classList.toggle('oculto', instalada());
@@ -338,12 +335,6 @@ function pintarInicio(d) {
 const DIAS_S = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const MES_S = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fCorta = (f) => `${Number(f.slice(8, 10))} ${MES_S[Number(f.slice(5, 7)) - 1]}`;
-function pintarTurnos(l) {
-  $('bloqueTurnos').classList.toggle('oculto', !l.length);
-  $('listaTurnos').innerHTML = l.slice(0, 5).map((t) => { const d = new Date(t.fecha + 'T12:00:00');
-    return `<div class="turno" style="--c:${esc(t.color)}"><div class="f">${d.getDate()}<small>${DIAS_S[(d.getDay() + 6) % 7]}</small></div>
-      <div><b>${esc(t.nombre)}</b><br><span>${t.inicio ? esc(t.inicio + ' – ' + t.fin) : esc(t.horas + ' h')}${t.nota ? ' · ' + esc(t.nota) : ''}</span></div></div>`; }).join('');
-}
 function pintarPublicos(cals) {
   const hoyF = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
   const quien = (p) => p.length ? p.map((x) => esc(x.nombre) + (x.hora ? ` <small>${esc(x.hora)}</small>` : '')).join(', ') : '<span class="nadie">Sin asignar</span>';
