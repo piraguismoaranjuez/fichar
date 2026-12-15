@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CEPA">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<title>Material · CEPA</title>
+<style>
+  :root { --fondo: #f4f1ea; --tinta: #14232b; --suave: #5d6b72; --linea: #ddd6c8; --azul: #2e5797; --rojo: #a33b2b; --verde: #1f7a5a; --ambar: #b7791f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--linea); padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
+  header a { color: var(--azul); text-decoration: none; font-weight: 600; font-size: 15px; min-width: 60px; }
+  header b { flex: 1; text-align: center; font-size: 17px; }
+  header span { min-width: 60px; }
+  main { max-width: 1600px; margin: 0 auto; padding: 16px 16px 60px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #e7e1d5; border-radius: 12px; padding: 3px; margin-bottom: 14px; max-width: 560px; }
+  .seg button { border: 0; background: none; font: inherit; font-weight: 600; padding: 9px; border-radius: 10px; color: var(--suave); cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; max-width: 760px; }
+  .cifras button { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 10px 8px; text-align: center; font: inherit; color: inherit; cursor: pointer; }
+  .cifras button.on { border-color: var(--azul); box-shadow: 0 0 0 1px var(--azul) inset; }
+  .cifras b { display: block; font-size: 21px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cifras span { font-size: 12.5px; color: var(--suave); }
+  .cifras .mal b { color: var(--rojo); }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 18px 2px 8px; display: flex; justify-content: space-between; }
+  .estado { font-size: 13.5px; color: var(--suave); margin: 0 2px 12px; }
+  .estado.mal { color: var(--rojo); }
+  .info { background: #e3ecfa; color: var(--azul); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; }
+  .info.mal { background: #f8e6e2; color: var(--rojo); }
+  .filtros { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .filtros.tres { grid-template-columns: 2fr 1fr 1fr; }
+  @media (max-width: 700px) { .filtros, .filtros.tres { grid-template-columns: 1fr 1fr; } .filtros input { grid-column: 1 / -1; } .cifras { grid-template-columns: repeat(2, 1fr); } }
+  input, textarea, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; color: var(--tinta); }
+  textarea { min-height: 70px; resize: vertical; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 11px 13px; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+  .tarjeta:hover { border-color: var(--azul); }
+  .tarjeta.retirado { opacity: .6; }
+  .tarjeta .cab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .tarjeta .cab b { font-size: 16px; }
+  .tarjeta .num { color: var(--suave); font-size: 13px; white-space: nowrap; }
+  .dato { font-size: 14px; color: var(--suave); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .dato b { color: var(--tinta); font-weight: 600; }
+  .chip { display: inline-block; font-size: 12.5px; border-radius: 99px; padding: 1px 9px; background: #eee9df; margin: 6px 4px 0 0; }
+  .chip.rojo { background: #f8e6e2; color: var(--rojo); } .chip.verde { background: #dcefe6; color: var(--verde); }
+  .chip.azul { background: #e3ecfa; color: var(--azul); } .chip.gris { background: #eee; color: #777; } .chip.ambar { background: #f6e8cf; color: #8a5a12; }
+  .vacio { text-align: center; color: var(--suave); padding: 24px 10px; }
+  .msg { min-height: 20px; margin: 8px 0; font-size: 15px; } .msg.error { color: var(--rojo); } .msg.ok { color: var(--verde); }
+  .cuenta { font-size: 14px; color: var(--suave); margin: 4px 2px 10px; }
+  .linea { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; padding: 8px 0; border-top: 1px solid #ebe5d9; }
+  .linea:first-child { border-top: 0; }
+  .linea small { color: var(--suave); display: block; }
+  .linea .der { color: var(--suave); white-space: nowrap; font-size: 13.5px; }
+  .caja { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 6px 14px; max-width: 860px; }
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, 94vw); max-height: 92vh; }
+  dialog::backdrop { background: rgba(20, 35, 43, .45); }
+  dialog .dentro { padding: 18px; overflow-y: auto; max-height: 92vh; }
+  dialog h3 { margin: 0 0 2px; font-size: 18px; }
+  dialog .sub { color: var(--suave); font-size: 14px; margin: 0 0 8px; }
+  dialog label { display: block; font-weight: 600; font-size: 14.5px; margin: 12px 0 5px; }
+  dialog .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog .dos label { margin-top: 12px; }
+  dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 14.5px; margin: 8px 0; }
+  dialog dt { color: var(--suave); } dialog dd { margin: 0; }
+  dialog .pie { display: flex; gap: 8px; margin-top: 16px; }
+  dialog .pie button, .fila-nota button { flex: 1; font: inherit; font-weight: 650; border-radius: 12px; padding: 12px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); cursor: pointer; }
+  dialog .pie button.prin, .fila-nota button { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .fila-nota { display: flex; gap: 6px; margin-top: 8px; } .fila-nota button { flex: none; padding: 10px 14px; }
+  .hist { margin: 8px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--linea); font-size: 14px; }
+  .hist div { margin: 0 0 8px; } .hist small { color: var(--suave); display: block; }
+  button[disabled] { opacity: .5; }
+  .oculto { display: none !important; }
+  /* Ordenador: tabla ancha con la cabecera fija */
+  .tabla { background: #fff; border: 1px solid var(--linea); border-radius: 14px; overflow: auto; max-height: calc(100vh - 150px); }
+  .tabla table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tabla th { position: sticky; top: 0; z-index: 1; background: #f7f4ee; text-align: left; padding: 0; border-bottom: 1px solid var(--linea); }
+  .tabla th button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; color: var(--suave); padding: 9px 10px; width: 100%; text-align: left; cursor: pointer; white-space: nowrap; }
+  .tabla th button.on { color: var(--azul); }
+  .tabla td { padding: 7px 10px; border-bottom: 1px solid #f0ebe1; vertical-align: top; }
+  .tabla td .chip { margin: 0; white-space: nowrap; }
+  .tabla td.obs { min-width: 200px; max-width: 360px; color: var(--suave); }
+  .tabla tbody tr { cursor: pointer; } .tabla tbody tr:hover { background: #f3f6fb; }
+  .tabla tr.retirado { opacity: .6; }
+  .tabla td .abrir { border: 0; background: none; font: inherit; font-weight: 650; color: var(--azul); padding: 0; cursor: pointer; white-space: nowrap; }
+  @media (min-width: 900px) { dialog { width: min(760px, 94vw); } }
+</style>
+</head>
+<body>
+<header><a href="index.html">‹ CEPA</a><b>Material</b><span></span></header>
+<main>
+  <div class="estado" id="estado"></div>
+  <div class="seg" id="seg"><button data-v="piraguas" class="on">Piraguas</button><button data-v="material">Material</button><button data-v="cambios">Cambios</button></div>
+  <div class="msg" id="msg">Cargando…</div>
+  <div id="vista"></div>
+</main>
+
+<dialog id="dlg"><div class="dentro" id="dlgDentro"></div></dialog>
+
+<script>
+// ====== CONFIGURACIÓN (la misma que index.html) ======
+const SUPABASE_URL = "https://jwxcwypuvqzzjtljhlhz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_oroyxAbhQmwyRjRmUZ92Jg_7nmSYGd8";
+// Programa «Material · copia y cambios» (Apps Script): guarda los cambios en la hoja
+const URL_CAMBIOS = "https://script.google.com/macros/s/AKfycbywcQMpkTsLQABTccwV9E5eOoBJieqiti93g-0KO2ht2Jvz5xJHHajJ8ogp9i1YIfuJ3g/exec";
+// =====================================================
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const guardado = {
+  leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  poner(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+};
+let SESION = guardado.leer('mizona_sesion');
+function entrarConEnlace() {
+  guardado.poner('mizona_sesion', null);
+  location.replace('index.html');
+  return new Promise(() => {});
+}
+async function leerMaterial() {
+  const cab = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (SUPABASE_KEY.startsWith('eyJ')) cab.Authorization = 'Bearer ' + SUPABASE_KEY;
+  let r;
+  try { r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/material_app`, { method: 'POST', headers: cab, body: JSON.stringify({ p_sesion: SESION }) }); }
+  catch (e) { throw new Error('No se ha podido conectar con el club.'); }
+  if (r.status === 404) throw new Error('El inventario todavía no está instalado en el servidor.');
+  if (!r.ok) throw new Error('No se ha podido conectar con el club.');
+  const j = await r.json();
+  if (!j.ok) { if (j.error === 'SESION') return entrarConEnlace(); throw new Error(j.error); }
+  return j;
+}
+// Guarda un cambio en la hoja (a través del programa del club)
+async function guardarEnHoja(datos) {
+  if (!URL_CAMBIOS) throw new Error('Los cambios desde la app todavía no están activados.');
+  let r;
+  try { r = await fetch(URL_CAMBIOS, { method: 'POST', body: JSON.stringify(Object.assign({ accion: 'cambiar', sesion: SESION }, datos)) }); }
+  catch (e) { throw new Error('No se ha podido conectar con el club. No sé si se ha guardado: vuelve a cargar la página y míralo antes de repetir.'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('El club ha respondido algo raro. Vuelve a cargar la página y mira si se ha guardado.'); }
+  if (!j.ok) { if (j.error === 'SESION') return entrarConEnlace(); throw new Error(j.error); }
+  return j;
+}
+const recuerdo = {
+  leer(k) { try { const c = JSON.parse(guardado.leer('cache_' + k) || 'null'); return c && SESION && c.s === SESION.slice(-12) ? c.d : null; } catch (e) { return null; } },
+  poner(k, d) { try { guardado.poner('cache_' + k, JSON.stringify({ s: String(SESION || '').slice(-12), d })); } catch (e) {} }
+};
+
+const ESTADOS_PIR = ['disponible', 'retirado', 'particular'];
+const USOS = ['Turismo', 'Iniciación', 'Escuela', 'Competición', 'Adultos', 'Mayores', 'Sin uso'];
+const ESTADOS_MAT = ['disponible', 'pendiente revisar', 'en reparación', 'retirado'];
+const HOJAS = [['Material gimnasio', 'Gimnasio'], ['Material actividades', 'Actividades'], ['Material audiovisual', 'Audiovisual'], ['Material turismo', 'Turismo']];
+const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const unicos = (a) => [...new Set(a.filter((x) => x != null && x !== ''))].sort((x, y) => String(x).localeCompare(String(y), 'es', { numeric: true }));
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const fVer = (f) => { const m = String(f || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? (+m[3]) + '/' + (+m[2]) + '/' + m[1] : (f || ''); };
+const fOrden = (f) => { const t = String(f || ''); let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return +m[1] * 1e4 + +m[2] * 100 + +m[3]; m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? +m[3] * 1e4 + +m[2] * 100 + +m[1] : 0; };
+const ubicacion = (b) => [b.lugar, b.balda && 'balda ' + b.balda].filter(Boolean).join(' · ');
+const nombreBarco = (b) => [b.tipo, b.marca || b.fabricante, b.modelo].filter(Boolean).join(' ') || 'Embarcación';
+let D = null, VISTA = 'piraguas';
+let F = { q: '', estado: 'uso', uso: '', lugar: '', hoja: 'Material gimnasio', mq: '', mest: '' };
+
+function msg(t, tipo) { $('msg').textContent = t || ''; $('msg').className = 'msg ' + (tipo || ''); }
+function opciones(f, lista, actual) {
+  return `<select data-f="${f}">` + lista.map(([v, t]) => `<option value="${esc(v)}"${v === actual ? ' selected' : ''}>${esc(t)}</option>`).join('') + '</select>';
+}
+
+// En pantalla ancha se enseña una tabla (herramienta de ordenador); en el móvil, tarjetas
+const ANCHA = matchMedia('(min-width: 900px)');
+let ORDEN = { piraguas: { c: 'id', d: 1 }, material: { c: 'id', d: 1 } };
+const COLS = {
+  piraguas: [['id', 'Nº'], ['tipo', 'Tipo'], ['marca', 'Marca'], ['modelo', 'Modelo'], ['talla', 'Talla'], ['color', 'Color'], ['anio', 'Año'], ['uso', 'Categoría'],
+    ['origen', 'Propietario'], ['deportista', 'Deportista / dueño'], ['estado', 'Estado'], ['lugar', 'Lugar'], ['balda', 'Balda'], ['observaciones', 'Observaciones']],
+  material: [['id', 'Nº'], ['categoria', 'Categoría'], ['articulo', 'Artículo'], ['marca', 'Marca'], ['modelo', 'Modelo'], ['cantidad', 'Cantidad'], ['estado', 'Estado'],
+    ['ubicacion', 'Ubicación'], ['observaciones', 'Observaciones']]
+};
+const valor = (x, c) => c === 'marca' ? x.marca || x.fabricante : x[c];
+// Los vacíos van siempre al final; a igualdad, por número
+function ordenar(l, que) {
+  const { c, d } = ORDEN[que], cmp = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true });
+  return l.slice().sort((a, b) => { const x = valor(a, c) || '', y = valor(b, c) || '';
+    return (!x - !y) || d * cmp(x, y) || cmp(a.id || '', b.id || '') || a.fila - b.fila; });
+}
+function tabla(l, que) {
+  const o = ORDEN[que];
+  return `<div class="tabla"><table><thead><tr>` + COLS[que].map(([c, n]) =>
+    `<th aria-sort="${o.c === c ? (o.d > 0 ? 'ascending' : 'descending') : 'none'}"><button data-orden="${c}" class="${o.c === c ? 'on' : ''}">${n}${o.c === c ? (o.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr></thead><tbody>' +
+    l.map((x) => `<tr class="${x.estado === 'retirado' ? 'retirado' : ''}" ${que === 'piraguas' ? `data-barco="${x.fila}"` : `data-art="${esc(x.hoja)}|${x.fila}"`}>` +
+      COLS[que].map(([c]) => c === 'id' ? `<td><button class="abrir" title="Abrir la ficha">${esc(x.id || '—')}</button></td>`
+        : c === 'estado' ? `<td>${chipEstado(x.estado)}</td>` : `<td${c === 'observaciones' ? ' class="obs"' : ''}>${esc(valor(x, c))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+
+function pintarEstado() {
+  const e = $('estado');
+  if (D.errorCopia) { e.className = 'estado mal'; e.textContent = '⚠️ La última copia de la hoja falló (' + D.errorCopia.hora.replace('T', ' ') + '): ' + D.errorCopia.error; return; }
+  if (!D.copia) { e.className = 'estado mal'; e.textContent = '⚠️ Todavía no ha llegado ninguna copia de la hoja.'; return; }
+  const m = D.copia.minutos, viejo = m > 30;
+  e.className = 'estado' + (viejo ? ' mal' : '');
+  e.textContent = (viejo ? '⚠️ ' : '') + 'Copia de la hoja «Embarcaciones CEPA · Inventario» de ' + (m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + plural(m, 'minuto', 'minutos') : 'las ' + D.copia.hora.slice(11) + ' del ' + fVer(D.copia.hora.slice(0, 10))) +
+    (viejo ? ' (debería ponerse al día cada 10 minutos)' : '') + (D.copia.avisos ? ' · ' + D.copia.avisos : '');
+}
+
+function pintar() {
+  pintarEstado();
+  document.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === VISTA));
+  const foco = document.activeElement && document.activeElement.id;
+  $('vista').innerHTML = (URL_CAMBIOS ? '' : '<div class="info">Por ahora solo consulta: los cambios desde la app todavía no están activados.</div>') +
+    (VISTA === 'material' ? vistaMaterial() : VISTA === 'cambios' ? vistaCambios() : vistaPiraguas());
+  if (foco && $(foco)) { const q = $(foco); q.focus(); if (q.setSelectionRange) q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+// ---------- Piraguas ----------
+function filtradas() {
+  const q = norm(F.q);
+  return D.embarcaciones.filter((b) =>
+    (F.estado === 'uso' ? b.estado !== 'retirado' : F.estado === 'todas' ? true : (b.estado || '') === F.estado)
+    && (!F.uso || (F.uso === 'sin' ? !b.uso && b.origen !== 'Particular' : b.uso === F.uso))
+    && (!F.lugar || (F.lugar === 'sinbalda' ? b.estado !== 'retirado' && !b.balda : (b.lugar || '') === F.lugar))
+    && (!q || norm([b.id, b.tipo, b.fabricante, b.marca, b.modelo, b.talla, b.color, b.anio, b.lugar, b.balda, b.deportista, b.tecnico, b.observaciones, b.uso, b.origen, b.estado].join(' ')).includes(q)))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id), 'es', { numeric: true }));
+}
+function vistaPiraguas() {
+  const enUso = D.embarcaciones.filter((b) => b.estado !== 'retirado');
+  const club = enUso.filter((b) => b.origen !== 'Particular');
+  const sinCat = club.filter((b) => !b.uso).length;
+  const cif = [['uso', enUso.length, 'en uso'], ['club', club.length, 'del club y federaciones'], ['part', enUso.length - club.length, 'de particulares'], ['sin', sinCat, 'sin categoría', sinCat ? 'mal' : '']];
+  const activo = F.uso === 'sin' ? 'sin' : '';
+  const l = filtradas();
+  const lugares = unicos(D.embarcaciones.map((b) => b.lugar));
+  return `<div class="cifras">` + cif.map(([k, v, t, c]) => `<button data-cifra="${k}" class="${c || ''}${activo === k ? ' on' : ''}"><b>${v}</b><span>${t}</span></button>`).join('') + '</div>' +
+    `<div class="filtros"><input id="fq" type="search" placeholder="Buscar: nº, modelo, color, deportista…" value="${esc(F.q)}" autocomplete="off">` +
+    opciones('estado', [['uso', 'En uso'], ['todas', 'Todas (también retiradas)']].concat(unicos([...ESTADOS_PIR, ...D.embarcaciones.map((b) => b.estado)]).map((e) => [e, 'Estado: ' + e])), F.estado) +
+    opciones('uso', [['', 'Cualquier categoría'], ['sin', 'Sin categoría']].concat(USOS.map((u) => [u, u])), F.uso) +
+    opciones('lugar', [['', 'Cualquier lugar'], ['sinbalda', 'Sin balda']].concat(lugares.map((x) => [x, x])), F.lugar) + '</div>' +
+    `<div class="cuenta">${plural(l.length, 'embarcación', 'embarcaciones')}. Pulsa una para ver su ficha${URL_CAMBIOS ? ', cambiarla o añadir una nota' : ''}.</div>` +
+    (ANCHA.matches && l.length ? tabla(ordenar(l, 'piraguas'), 'piraguas') : `<div class="rejilla">` + (l.map(tarjetaBarco).join('') || '<p class="vacio">Ninguna embarcación coincide.</p>') + '</div>');
+}
+function chipEstado(e) {
+  if (!e) return '';
+  return `<span class="chip ${e === 'retirado' ? 'gris' : e === 'disponible' ? 'verde' : /repar|revisar/i.test(e) ? 'rojo' : 'azul'}">${esc(e)}</span>`;
+}
+function tarjetaBarco(b) {
+  return `<button class="tarjeta ${b.estado === 'retirado' ? 'retirado' : ''}" data-barco="${b.fila}">
+    <div class="cab"><b>Nº ${esc(b.id)} · ${esc(nombreBarco(b))}</b><span class="num">${esc([b.talla, b.color].filter(Boolean).join(' · '))}</span></div>
+    ${ubicacion(b) ? `<div class="dato">📍 <b>${esc(ubicacion(b))}</b></div>` : ''}
+    ${b.deportista ? `<div class="dato">${b.origen === 'Particular' ? 'Dueño' : 'Deportista'}: <b>${esc(b.deportista)}</b></div>` : ''}
+    ${b.observaciones ? `<div class="dato">${esc(b.observaciones)}</div>` : ''}
+    <div>${chipEstado(b.estado)}${b.uso ? `<span class="chip ambar">${esc(b.uso)}</span>` : b.origen !== 'Particular' ? '<span class="chip">sin categoría</span>' : ''}${b.origen && b.origen !== 'CEPA' ? `<span class="chip">${esc(b.origen)}</span>` : ''}</div>
+  </button>`;
+}
+
+// ---------- Material (gimnasio, actividades, audiovisual, turismo) ----------
+function vistaMaterial() {
+  const todos = D.articulos.filter((a) => a.hoja === F.hoja);
+  const q = norm(F.mq);
+  const l = todos.filter((a) => (!F.mest || (a.estado || '') === F.mest)
+    && (!q || norm([a.id, a.categoria, a.articulo, a.marca, a.modelo, a.estado, a.ubicacion, a.observaciones].join(' ')).includes(q)));
+  const uds = (a) => { const n = parseFloat(String(a.cantidad || '').replace(',', '.')); return isNaN(n) ? 1 : n; };
+  return `<div class="filtros tres">` +
+    `<input id="fmq" type="search" placeholder="Buscar artículo, marca, ubicación…" value="${esc(F.mq)}" autocomplete="off">` +
+    opciones('hoja', HOJAS, F.hoja) +
+    opciones('mest', [['', 'Cualquier estado']].concat(unicos([...ESTADOS_MAT, ...todos.map((a) => a.estado)]).map((e) => [e, e])), F.mest) + '</div>' +
+    `<div class="cuenta">${plural(l.length, 'artículo', 'artículos')} · ${l.reduce((t, a) => t + uds(a), 0).toLocaleString('es-ES')} unidades.</div>` +
+    (ANCHA.matches && l.length ? tabla(ordenar(l, 'material'), 'material') : `<div class="rejilla">` + (l.map((a) => `<button class="tarjeta ${a.estado === 'retirado' ? 'retirado' : ''}" data-art="${esc(a.hoja)}|${a.fila}">
+      <div class="cab"><b>${esc(a.articulo || 'Sin nombre')}</b><span class="num">${a.cantidad ? '× ' + esc(a.cantidad) : ''}</span></div>
+      ${[a.marca, a.modelo].filter(Boolean).length ? `<div class="dato">${esc([a.marca, a.modelo].filter(Boolean).join(' · '))}</div>` : ''}
+      ${a.ubicacion ? `<div class="dato">📍 <b>${esc(a.ubicacion)}</b></div>` : ''}
+      ${a.observaciones ? `<div class="dato">${esc(a.observaciones)}</div>` : ''}
+      <div>${chipEstado(a.estado)}${a.categoria ? `<span class="chip">${esc(a.categoria)}</span>` : ''}</div>
+    </button>`).join('') || '<p class="vacio">' + (todos.length ? 'Ningún artículo coincide.' : 'Todavía no hay nada apuntado en esta pestaña.') + '</p>') + '</div>');
+}
+
+// ---------- Cambios: lo hecho desde la app y los últimos movimientos del historial ----------
+function vistaCambios() {
+  const app = D.cambios.map((c) => `<div class="linea"><span><b>${esc(c.detalle || c.que || '')}</b>${c.ok ? '' : ' <span class="chip rojo">no se guardó</span>'}<small>${esc(c.nombre || '')}${c.ok ? '' : ' · ' + esc(c.error || '')}</small></span><span class="der">${esc(fVer(c.hora.slice(0, 10)))} ${esc(c.hora.slice(11))}</span></div>`).join('');
+  const hist = D.historial.slice().sort((a, b) => (fOrden(b.fecha) - fOrden(a.fecha)) || (b.fila - a.fila)).slice(0, 60)
+    .map((h) => `<div class="linea"><span><b>Nº ${esc(h.id)} · ${esc(h.tipo || '')}</b> ${esc(h.detalle || '')}<small>${esc([h.estado, h.avisa && 'Avisa: ' + h.avisa, h.comentario, h.origen].filter(Boolean).join(' · '))}</small></span><span class="der">${esc(fVer(h.fecha))}</span></div>`).join('');
+  return `<h2><span>Cambios hechos desde la app</span><span>${D.cambios.length}</span></h2><div class="caja">${app || '<p class="vacio">Todavía ninguno.</p>'}</div>` +
+    `<h2><span>Últimos movimientos del historial</span><span>${D.historial.length}</span></h2><div class="caja">${hist || '<p class="vacio">El historial está vacío.</p>'}</div>`;
+}
+
+// ---------- Ficha de una embarcación ----------
+function campoSelect(id, lista, actual, vacio) {
+  const l = lista.slice(); if (actual && !l.includes(actual)) l.push(actual);
+  return `<select id="${id}">` + (vacio != null ? `<option value="">${esc(vacio)}</option>` : '') + l.map((x) => `<option${x === actual ? ' selected' : ''}>${esc(x)}</option>`).join('') + '</select>';
+}
+function abrirBarco(fila) {
+  const b = D.embarcaciones.find((x) => x.fila === fila); if (!b) return;
+  const hist = D.historial.filter((h) => String(h.id) === String(b.id)).sort((x, y) => (fOrden(y.fecha) - fOrden(x.fecha)) || (y.fila - x.fila));
+  const dato = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  const puede = !!URL_CAMBIOS;
+  const lugares = unicos([...D.embarcaciones.map((x) => x.lugar), ...D.baldas.map((x) => x.hangar)]);
+  const baldas = unicos([...D.baldas.map((x) => x.balda), ...D.embarcaciones.map((x) => x.balda)]);
+  $('dlgDentro').innerHTML = `
+    <h3>Nº ${esc(b.id)} · ${esc(nombreBarco(b))}</h3>
+    <p class="sub">${esc([b.origen, b.modalidad, b.plazas && plural(+b.plazas || 0, 'plaza', 'plazas')].filter(Boolean).join(' · '))} · fila ${b.fila} de la hoja</p>
+    <dl>${dato(b.origen === 'Particular' ? 'Dueño' : 'Deportista', b.deportista)}${dato('Técnico', b.tecnico)}${dato('Talla', b.talla)}${dato('Color', b.color)}${dato('Año', b.anio)}${puede ? '' : dato('Estado', b.estado) + dato('Categoría', b.uso) + dato('Ubicación', ubicacion(b)) + dato('Observaciones', b.observaciones)}</dl>
+    ${puede ? `
+    <div class="dos"><label>Estado ${campoSelect('cEstado', ESTADOS_PIR, b.estado || '', b.estado ? null : '—')}</label>
+      <label>Categoría de uso ${campoSelect('cUso', USOS, b.uso || '', 'Sin categoría')}</label></div>
+    <div class="dos"><label>Lugar (hangar) <input id="cLugar" list="dlLug" value="${esc(b.lugar || '')}"></label>
+      <label>Balda <input id="cBalda" list="dlBal" value="${esc(b.balda || '')}"></label></div>
+    <datalist id="dlLug">${lugares.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+    <datalist id="dlBal">${baldas.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+    <label>Observaciones <textarea id="cObs">${esc(b.observaciones || '')}</textarea></label>
+    <div class="msg" id="dMsg"></div>
+    <div class="pie"><button id="dCerrar">Cerrar</button><button class="prin" id="dGuardar">Guardar en la hoja</button></div>
+    <label>Añadir una nota al historial</label>
+    <div class="fila-nota"><input id="cNota" placeholder="Por ejemplo: «se lleva al CETD»" maxlength="500"><button id="dNota">Añadir</button></div>`
+    : `<div class="pie"><button id="dCerrar">Cerrar</button></div>`}
+    <h2><span>Historial</span><span>${hist.length}</span></h2>
+    <div class="hist">${hist.map((h) => `<div><b>${esc(fVer(h.fecha))} · ${esc(h.tipo || '')}</b> ${h.estado ? `<span class="chip">${esc(h.estado)}</span>` : ''}<br>${esc(h.detalle || '')}<small>${esc([h.avisa && 'Avisa: ' + h.avisa, h.prioridad && 'Prioridad ' + h.prioridad, h.comentario].filter(Boolean).join(' · '))}</small></div>`).join('') || '<div><small>Sin movimientos apuntados.</small></div>'}</div>
+    <p class="sub" style="margin-top:10px">Las reparaciones de Rafa se ven en Reparaciones y en la pantalla de Claude.</p>`;
+  $('dCerrar').onclick = () => $('dlg').close();
+  if (puede) {
+    $('dGuardar').onclick = () => {
+      const nuevo = { estado: $('cEstado').value, categoria_uso: $('cUso').value, lugar: $('cLugar').value.trim(), balda: $('cBalda').value.trim(), observaciones: $('cObs').value.trim() };
+      const antes = { estado: b.estado || '', categoria_uso: b.uso || '', lugar: b.lugar || '', balda: b.balda || '', observaciones: b.observaciones || '' };
+      enviar({ que: 'embarcacion', fila: b.fila, id: b.id }, antes, nuevo, $('dGuardar'));
+    };
+    $('dNota').onclick = async () => {
+      const t = $('cNota').value.trim(); if (!t) { $('cNota').focus(); return; }
+      await mandar({ que: 'nota', fila: b.fila, id: b.id, nota: t }, $('dNota'));
+    };
+  }
+  $('dlg').showModal();
+}
+
+// ---------- Ficha de un artículo ----------
+function abrirArticulo(clave) {
+  const [hoja, f] = clave.split('|');
+  const a = D.articulos.find((x) => x.hoja === hoja && x.fila === +f); if (!a) return;
+  const puede = !!URL_CAMBIOS;
+  const ubis = unicos(D.articulos.filter((x) => x.hoja === hoja).map((x) => x.ubicacion));
+  const dato = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  $('dlgDentro').innerHTML = `
+    <h3>${esc(a.articulo || 'Artículo')}</h3>
+    <p class="sub">${esc(hoja)} · fila ${a.fila} de la hoja</p>
+    <dl>${dato('Nº', a.id)}${dato('Categoría', a.categoria)}${dato('Marca', a.marca)}${dato('Modelo', a.modelo)}${dato('Recuento', a.extra)}${puede ? '' : dato('Cantidad', a.cantidad) + dato('Estado', a.estado) + dato('Ubicación', a.ubicacion) + dato('Observaciones', a.observaciones)}</dl>
+    ${puede ? `
+    <div class="dos"><label>Estado ${campoSelect('aEstado', ESTADOS_MAT, a.estado || '', a.estado ? null : '—')}</label>
+      <label>Cantidad <input id="aCant" inputmode="decimal" value="${esc(a.cantidad || '')}"></label></div>
+    <label>Ubicación <input id="aUbi" list="dlUbi" value="${esc(a.ubicacion || '')}"></label>
+    <datalist id="dlUbi">${ubis.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+    <label>Observaciones <textarea id="aObs">${esc(a.observaciones || '')}</textarea></label>
+    <div class="msg" id="dMsg"></div>
+    <div class="pie"><button id="dCerrar">Cerrar</button><button class="prin" id="dGuardar">Guardar en la hoja</button></div>`
+    : `<div class="pie"><button id="dCerrar">Cerrar</button></div>`}`;
+  $('dCerrar').onclick = () => $('dlg').close();
+  if (puede) $('dGuardar').onclick = () => {
+    const nuevo = { estado: $('aEstado').value, cantidad: $('aCant').value.trim(), ubicacion: $('aUbi').value.trim(), observaciones: $('aObs').value.trim() };
+    const antes = { estado: a.estado || '', cantidad: a.cantidad || '', ubicacion: a.ubicacion || '', observaciones: a.observaciones || '' };
+    if (nuevo.cantidad && !/^\d+([.,]\d+)?$/.test(nuevo.cantidad)) { dMsg('La cantidad tiene que ser un número.', 'error'); return; }
+    enviar({ que: 'articulo', hoja, fila: a.fila, id: a.id || '', articulo: a.articulo || '' }, antes, nuevo, $('dGuardar'));
+  };
+  $('dlg').showModal();
+}
+
+function dMsg(t, tipo) { const m = $('dMsg'); if (m) { m.textContent = t; m.className = 'msg ' + (tipo || ''); } }
+// Solo se mandan los campos que han cambiado, con lo que se veía antes (para notar si alguien lo cambió mientras tanto)
+function enviar(base, antes, nuevo, boton) {
+  const cambios = {}, vistos = {};
+  Object.keys(nuevo).forEach((k) => { if (nuevo[k] !== antes[k]) { cambios[k] = nuevo[k]; vistos[k] = antes[k]; } });
+  if (!Object.keys(cambios).length) { dMsg('No has cambiado nada.', 'error'); return; }
+  return mandar(Object.assign({}, base, { cambios, antes: vistos }), boton);
+}
+async function mandar(datos, boton) {
+  boton.disabled = true; dMsg('Guardando en la hoja… (tarda unos segundos)');
+  try {
+    const r = await guardarEnHoja(datos);
+    $('dlg').close();
+    msg('Guardado en la hoja: ' + (r.detalle || '') + (r.aviso ? ' · ' + r.aviso : ''), 'ok');
+    await cargar(true);
+  } catch (e) { dMsg(e.message, 'error'); boton.disabled = false; }
+}
+
+// ---------- Controles ----------
+$('seg').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; VISTA = b.dataset.v; pintar(); window.scrollTo(0, 0); };
+$('vista').addEventListener('input', (ev) => {
+  if (ev.target.id === 'fq') { F.q = ev.target.value; pintar(); }
+  if (ev.target.id === 'fmq') { F.mq = ev.target.value; pintar(); }
+});
+$('vista').addEventListener('change', (ev) => {
+  const f = ev.target.dataset && ev.target.dataset.f; if (!f) return;
+  F[f] = ev.target.value; if (f === 'hoja') { F.mest = ''; F.mq = ''; } pintar();
+});
+$('vista').addEventListener('click', (ev) => {
+  const c = ev.target.closest('[data-cifra]');
+  if (c) { const k = c.dataset.cifra; Object.assign(F, { estado: 'uso', uso: k === 'sin' && F.uso !== 'sin' ? 'sin' : '', lugar: '', q: '' }); pintar(); return; }
+  const o = ev.target.closest('[data-orden]');
+  if (o) { const z = ORDEN[VISTA]; ORDEN[VISTA] = { c: o.dataset.orden, d: z.c === o.dataset.orden ? -z.d : 1 }; pintar(); return; }
+  const b = ev.target.closest('[data-barco]'); if (b) { abrirBarco(+b.dataset.barco); return; }
+  const a = ev.target.closest('[data-art]'); if (a) abrirArticulo(a.dataset.art);
+});
+
+ANCHA.addEventListener('change', () => { if (D) pintar(); });
+
+async function cargar(callado) {
+  const antes = recuerdo.leer('material');
+  if (antes && !D) { D = antes; pintar(); msg('Actualizando…'); }
+  try {
+    D = await leerMaterial();
+    const alto = callado && $('vista').querySelector('.tabla') ? $('vista').querySelector('.tabla').scrollTop : 0;
+    pintar();
+    if (alto && $('vista').querySelector('.tabla')) $('vista').querySelector('.tabla').scrollTop = alto;   // sigue donde estabas
+    if (!callado) msg(''); recuerdo.poner('material', D); } catch (e) { msg(e.message, 'error'); }
+}
+
+(async function () {
+  try { if (!SESION) await entrarConEnlace(); await cargar(); }
+  catch (e) { msg(e.message, 'error'); }
+})();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // guarda la app en el móvil (sw.js)</script>
+</body>
+</html>
