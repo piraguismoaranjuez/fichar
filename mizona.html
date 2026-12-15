@@ -246,7 +246,7 @@
     </div>
     <div id="cajaJornada" class="oculto"></div>
     <div id="cajaTurnos" class="oculto"><div class="etq">Mis próximos turnos</div><ul class="lista" id="listaTurnosMZ"></ul></div>
-    <div class="etq">Últimas jornadas</div>
+    <div class="etq">Últimos 7 días</div>
     <ul class="lista" id="listaJornadas"></ul>
     <div class="etq">Historial completo</div>
     <button type="button" class="bChico" id="btnHist" style="width:100%;padding:12px;font-size:15px">Ver todos mis meses</button>
@@ -678,10 +678,13 @@ function pintarTodo() {
   const semana = d.jornadas.filter((j) => j.dia >= lunes).reduce((t, j) => t + j.horas, 0);
   $('hSemana').textContent = hm(semana); $('hContrato').textContent = d.horasContrato ? d.horasContrato + ' h' : '–';
   pintarJornada(d, semana);
-  $('listaJornadas').innerHTML = d.jornadas.length ? d.jornadas.map((j) => `<li data-dia="${esc(j.dia)}" style="cursor:pointer"><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
+  // Solo los últimos 7 días (y los anteriores que sigan sin cerrar); el resto, en «Ver todos mis meses»
+  const desde7 = new Date(Date.now() - 6 * 864e5).toLocaleDateString('sv-SE', zona);
+  const recientes = d.jornadas.filter((j) => j.dia >= desde7 || j.abierta);
+  $('listaJornadas').innerHTML = recientes.length ? recientes.map((j) => `<li data-dia="${esc(j.dia)}" style="cursor:pointer"><span><span style="text-transform:capitalize">${esc(diaSemana(j.dia))}</span>
       <span class="sub">${esc(j.entrada)} – ${esc(j.salida || '…')}${j.pausa ? ' · pausa ' + hm(j.pausa) : ''}</span></span>
       <span class="dcha">${j.abierta ? (j.dia === hoyYmd() ? '<span class="chip ambar">En curso</span>' : '<span class="chip rojo">Sin cerrar</span>') : hm(j.horas)}</span></li>`).join('')
-    : '<li class="vacio">Todavía no hay jornadas.</li>';
+    : '<li class="vacio">No hay fichajes en los últimos 7 días.</li>';
 
   // Ausencias
   $('vacTit').textContent = 'Vacaciones ' + v.anio;
