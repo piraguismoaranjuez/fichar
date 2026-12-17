@@ -3,7 +3,7 @@
 //   Con cobertura normal siempre se ve la última versión publicada.
 // - Iconos e imágenes de la app: salen al momento de la copia guardada.
 // - Nunca guarda nada de Supabase ni de Apps Script (los datos de cada persona no pasan por aquí).
-const VERSION = 'cepa-v35';
+const VERSION = 'cepa-v37';
 const PAGINAS = ['./', 'index.html', 'mizona.html', 'fisio.html', 'fisio-historias.html', 'incidencias.html', 'piraguas.html',
   'voluntarios.html', 'aprobar.html', 'reparaciones.html', 'taller.html', 'entrenamientos.html', 'turismo.html', 'material.html', 'logo.png', 'icono-180.png', 'icono-192.png'];
 

@@ -147,7 +147,9 @@
   <div class="dos"><label>Teléfono <input name="telefono" inputmode="tel"></label><label>Correo <input name="email" type="email"></label></div>
   <label>Grupo o equipo <input name="grupo"></label>
   <div class="dos"><label>Padre, madre o tutor (si es menor) <input name="tutor_nombre"></label><label>DNI del tutor <input name="tutor_documento"></label></div>
-  <label>Observaciones importantes (alergias, avisos…) <textarea name="observaciones" style="min-height:60px"></textarea></label>
+  <label>Alergias y avisos importantes <textarea name="observaciones" style="min-height:60px" placeholder="Alergias (látex, medicamentos…), marcapasos, embarazo, medicación…"></textarea></label>
+  <label>Antecedentes quirúrgicos <textarea name="antecedentes_quirurgicos" style="min-height:60px" placeholder="Operaciones, año y si lleva material (placas, tornillos…)"></textarea></label>
+  <label>Antecedentes lesionales <textarea name="antecedentes_lesionales" style="min-height:60px" placeholder="Lesiones anteriores, cuándo, cómo se trataron, recaídas…"></textarea></label>
   <div class="pie"><button value="cancelar" formnovalidate>Cancelar</button><button class="prin" value="guardar">Guardar</button></div>
 </form></dialog>
 
@@ -334,7 +336,7 @@ $('btnALista').addEventListener('click', () => { P = null; cargarLista(); });
 
 function abrirDatos(p) {
   const f = $('fPac'); f.reset(); $('dPacTit').textContent = p ? 'Datos del paciente' : 'Nuevo paciente';
-  if (p) ['id', 'nombre', 'apellidos', 'fecha_nacimiento', 'documento', 'telefono', 'email', 'grupo', 'tutor_nombre', 'tutor_documento', 'observaciones'].forEach((k) => (f.elements[k].value = p[k] || ''));
+  if (p) ['id', 'nombre', 'apellidos', 'fecha_nacimiento', 'documento', 'telefono', 'email', 'grupo', 'tutor_nombre', 'tutor_documento', 'observaciones', 'antecedentes_quirurgicos', 'antecedentes_lesionales'].forEach((k) => (f.elements[k].value = p[k] || ''));
   else f.elements.id.value = '';
   $('dPac').showModal();
 }
@@ -356,7 +358,9 @@ function pintarPaciente() {
   $('pNombre').textContent = nombreCompleto(p);
   $('pDatos').innerHTML = [p.fecha_nacimiento ? `${fechaEs(p.fecha_nacimiento)} (${ed} años)` : '', p.documento, p.telefono, p.email, p.grupo].filter(Boolean).map(esc).join(' · ') +
     (p.tutor_nombre ? `<br>Tutor: ${esc(p.tutor_nombre)}${p.tutor_documento ? ' (' + esc(p.tutor_documento) + ')' : ''}` : (ed != null && ed < 18 ? '<br><span style="color:var(--rojo)">Es menor: pon el padre, madre o tutor en «Editar datos».</span>' : ''));
-  $('pObs').innerHTML = p.observaciones ? `<p style="margin:8px 0 0;background:#fff7e8;border-radius:10px;padding:8px 10px;font-size:14px">⚠️ ${esc(p.observaciones)}</p>` : '';
+  $('pObs').innerHTML = (p.observaciones ? `<p style="margin:8px 0 0;background:#fff7e8;border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap">⚠️ ${esc(p.observaciones)}</p>` : '') +
+    [['Antecedentes quirúrgicos', p.antecedentes_quirurgicos], ['Antecedentes lesionales', p.antecedentes_lesionales]].map(([t, v]) =>
+      `<div style="margin:10px 0 0;font-size:14px"><b>${t}</b><div class="sub" style="white-space:pre-wrap;color:${v ? 'var(--tinta)' : 'var(--suave)'}">${v ? esc(v) : 'Sin apuntar. Añádelos en «Editar datos».'}</div></div>`).join('');
   // Procesos
   $('pProcesos').innerHTML = P.procesos.length ? P.procesos.map((r) => `<div class="tarjeta"><div class="fila"><div><b>${esc(r.motivo)}</b>
       <div class="sub">Desde el ${fechaEs(r.fecha_inicio)}${r.fecha_alta ? ` · alta el ${fechaEs(r.fecha_alta)} · se conserva hasta el ${fechaEs(r.conservar_hasta)}` : ''}</div></div>
@@ -601,7 +605,9 @@ $('btnImprimir').addEventListener('click', async () => {
     <style>body{font:12pt/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18pt;margin:0}h2{font-size:12pt;border-bottom:1px solid #999;margin-top:18px}
     .n{margin:0 0 10px;page-break-inside:avoid}.c{font-size:10pt;color:#555}.t{white-space:pre-wrap}.x{text-decoration:line-through;color:#777}</style></head><body>
     <h1>Historia clínica de fisioterapia</h1><p class="c">${esc((D.ajustes || {}).responsable_nombre || '')} · Fisioterapeuta: ${esc((D.yo || {}).nombre || '')}${(D.yo || {}).colegiado ? ' (nº ' + esc(D.yo.colegiado) + ')' : ''} · Impresa el ${new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</p>
-    <h2>Paciente</h2><p>${esc(nombreCompleto(p))}${p.documento ? ' · ' + esc(p.documento) : ''}${p.fecha_nacimiento ? ' · nacimiento: ' + fechaEs(p.fecha_nacimiento) : ''}${p.tutor_nombre ? '<br>Tutor: ' + esc(p.tutor_nombre) : ''}${p.observaciones ? '<br>Observaciones: ' + esc(p.observaciones) : ''}</p>
+    <h2>Paciente</h2><p>${esc(nombreCompleto(p))}${p.documento ? ' · ' + esc(p.documento) : ''}${p.fecha_nacimiento ? ' · nacimiento: ' + fechaEs(p.fecha_nacimiento) : ''}${p.tutor_nombre ? '<br>Tutor: ' + esc(p.tutor_nombre) : ''}${p.observaciones ? '<br>Alergias y avisos: ' + esc(p.observaciones) : ''}</p>
+    <h2>Antecedentes quirúrgicos</h2><p class="t">${esc(p.antecedentes_quirurgicos || '—')}</p>
+    <h2>Antecedentes lesionales</h2><p class="t">${esc(p.antecedentes_lesionales || '—')}</p>
     <h2>Procesos</h2>${P.procesos.map((r) => `<p>${esc(r.motivo)} · desde el ${fechaEs(r.fecha_inicio)}${r.fecha_alta ? ' · alta el ' + fechaEs(r.fecha_alta) : ' · en curso'}</p>`).join('') || '<p>—</p>'}
     <h2>Notas</h2>${[...P.notas].reverse().map((n) => `<div class="n"><div class="c"><b>${TIPOS_NOTA[n.tipo]}</b> · ${fechaEs(n.fecha)}${n.proceso_id && proc[n.proceso_id] ? ' · ' + esc(proc[n.proceso_id].motivo) : ''}${n.corregida ? ' · corregida después' : ''}${n.corrige_a ? ' · corrige una nota anterior' : ''} · ${esc(n.autor)}</div><div class="t ${n.corregida ? 'x' : ''}">${esc(n.texto)}</div></div>`).join('') || '<p>—</p>'}
     <h2>Documentos</h2>${P.documentos.map((d) => `<p>${esc(d.titulo)} · ${TIPOS_DOC[d.tipo]}${d.firmante ? ' · ' + esc(d.firmante) : ''}${d.firmado_en ? ' · ' + fechaHora(d.firmado_en) : ''}</p>`).join('') || '<p>—</p>'}
